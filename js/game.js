@@ -38,11 +38,12 @@
   var ghostEl = null;
   WP.perf = { fps: 0, minFps: 0, worstMs: 0 };
   // フレーム時間の記録（プレイ中と、完成の演出中を分ける）。開発用の表示がなくても、いつも記録して、端末に保存する
-  function newB() { return { n: 0, sum: 0, o33: 0, o50: 0, max: 0, s: [] }; }
+  function newB() { return { n: 0, sum: 0, o33: 0, o50: 0, max: 0, s: [], jsSum: 0, jsMax: 0, mvSum: 0, mvN: 0, mvMax: 0 }; }
   var perfB = { play: newB(), celeb: newB() }, perfPending = null;
   function snapB(b) {
     var s = b.s.slice().sort(function (x, y) { return x - y; });
-    return { n: b.n, avg: b.n ? +(b.sum / b.n).toFixed(1) : 0, p95: s.length ? +s[Math.floor(s.length * 0.95)].toFixed(1) : 0, o33: b.o33, o50: b.o50, max: +b.max.toFixed(1) };
+    return { n: b.n, avg: b.n ? +(b.sum / b.n).toFixed(1) : 0, p95: s.length ? +s[Math.floor(s.length * 0.95)].toFixed(1) : 0, o33: b.o33, o50: b.o50, max: +b.max.toFixed(1),
+             js: b.n ? +(b.jsSum / b.n).toFixed(1) : 0, jsMax: +b.jsMax.toFixed(1), mv: b.mvN ? +(b.mvSum / b.mvN).toFixed(2) : 0, mvMax: +b.mvMax.toFixed(1) };
   }
   function recB(b, ms) { b.n++; b.sum += ms; if (ms > 33.5) b.o33++; if (ms > 50) b.o50++; if (ms > b.max) b.max = ms; if (b.s.length < 3000) b.s.push(ms); }
   var PKEY = 'wp.perf.v1';
@@ -51,15 +52,17 @@
   function flushPerf() {
     if (!perfPending) return;
     perfPending.entry.perfCeleb = snapB(perfB.celeb);
-    var a = perfLoad(); a.push({ t: Date.now(), dev: WP.DEV ? 1 : 0, word: perfPending.entry.word, play: perfPending.entry.perfPlay, celeb: perfPending.entry.perfCeleb });
+    var vv = window.visualViewport ? +window.visualViewport.scale.toFixed(2) : 1, eq = (WP.shop && WP.shop.state) ? WP.shop.state().eq : {};
+    var a = perfLoad(); a.push({ t: Date.now(), dev: WP.DEV ? 1 : 0, vv: vv, w: window.innerWidth, h: window.innerHeight, bg: eq.bg, pal: eq.pal, or: cfg.POOL_ORIENTATION,
+      lab: [cfg.FX, cfg.PIECE_FX, cfg.SLIDE, cfg.PIC_POP, cfg.BG_FLAT, cfg.REVERB, cfg.BGM, cfg.AUDIO_ON, cfg.CARD].map(function (v) { return v ? 1 : 0; }).join(''), word: perfPending.entry.word, play: perfPending.entry.perfPlay, celeb: perfPending.entry.perfCeleb });
     WP.store.set(PKEY, JSON.stringify(a.slice(-80)));
     perfPending = null; perfB.celeb = newB();
   }
   // 保存した記録を、1語ごとに（時刻・モード・プレイ中と演出中の平均 / p95 / 33ms超）。時間がたつにつれて重くなるかを見るため
   WP.perfRecords = function () {
     function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
-    function f(q) { return q ? q.avg + '/' + q.p95 + '/' + q.o33 + 'of' + q.n : '-'; }
-    return perfLoad().slice(-30).map(function (x) { return hm(x.t) + ' ' + (x.dev ? 'dev ' : '通常') + ' ' + (x.word + '     ').slice(0, 5) + ' プレイ ' + f(x.play) + ' | 演出 ' + f(x.celeb); });
+    function f(q) { return q ? q.avg + '/' + q.p95 + '/' + q.o33 + 'of' + q.n + ' JS' + (q.js == null ? '?' : q.js) : '-'; }
+    return perfLoad().slice(-30).map(function (x) { return hm(x.t) + ' ' + (x.dev ? 'dev ' : '通常') + ' ' + (x.word + '     ').slice(0, 5) + ' プレイ ' + f(x.play) + ' | 演出 ' + f(x.celeb) + ' | 拡大率' + (x.vv == null ? '?' : x.vv) + ' ' + (x.bg || '?') + '/' + (x.pal || '?') + '/' + (x.or || '?') + ' lab=' + (x.lab || '?'); });
   };
   WP.perfSummary = function () {
     var a = perfLoad(), out = [];
@@ -305,15 +308,17 @@
     stopHint(); stopGhostEl();
     p.inner.style.opacity = 1;
     p.g.parentNode.appendChild(p.g);
-    p.g.classList.add('lifted');
+    if (cfg.PIECE_FX) p.g.classList.add('lifted');
     if (cfg.HAPTIC_ON_GRAB) WP.haptic('light');
     drag = { p: p, id: e.pointerId, t0: now(), dx: p.x - pt.x, dy: p.y - pt.y, pt: pt, snap: null, wrong: false };
     updateDrag();
   });
   board.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
+    var m0 = now();
     drag.pt = pointerPos(e);
     updateDrag();
+    var mv = now() - m0, mb = perfB.play; mb.mvSum += mv; mb.mvN++; if (mv > mb.mvMax) mb.mvMax = mv;
   });
   function onEnd(e, cancel) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -332,7 +337,7 @@
     var tn = now(), dtv = Math.max(8, tn - (d.tLast || tn)), vx = d.xLast == null ? 0 : (x - d.xLast) / dtv * 1000;
     d.tLast = tn; d.xLast = x;
     var targetA = clamp(vx * 0.03, -13, 13);
-    setAngle(p, p.angle + (targetA - p.angle) * 0.3);
+    if (cfg.PIECE_FX) setAngle(p, p.angle + (targetA - p.angle) * 0.3);
 
     var c = nearest(x, y, function (sl) { return sl.type === p.type; });
     var cand = (c.slot && c.d < cfg.SNAP_RADIUS) ? c.slot : null;
@@ -451,7 +456,7 @@
     var wordNow = cur.text, popTop = Math.round(H * 0.36) + 64, popBottom = cur.poolBottom;
     setTimeout(function () {
       if (cur !== myCur) return;
-      var shown = WP.pics.pop(wordNow, rec.first, popTop, popBottom);
+      var shown = cfg.PIC_POP ? WP.pics.pop(wordNow, rec.first, popTop, popBottom) : false;
       if (rec.first && !shown) floatText(W - 64, 40, 'NEW!');
     }, 170);
     if (WP.game.onWordComplete) WP.game.onWordComplete(entry);
@@ -517,19 +522,23 @@
   }
 
   // ---- フレームループ（FPS 計測・コイン・ゴースト） ----
-  var lastT = now(), accT = 0, accN = 0, worst = 0, minFps = 999;
+  var lastT = now(), accT = 0, accN = 0, worst = 0, minFps = 999, accJs = 0;
   function tick(ts) {
     var t = now(), dtMs = t - lastT; lastT = t;
-    if (!document.hidden && dtMs < 1000 && WP.flow && WP.flow.state) { var ph = WP.flow.state(); if (ph === 'play') recB(perfB.play, dtMs); else if (ph === 'celebrate') recB(perfB.celeb, dtMs); }
+    var phNow = (WP.flow && WP.flow.state) ? WP.flow.state() : '', recNow = !document.hidden && dtMs < 1000 && (phNow === 'play' || phNow === 'celebrate');
+    var bk = phNow === 'play' ? perfB.play : perfB.celeb;
+    if (recNow) recB(bk, dtMs);
     var dt = Math.min(dtMs, 50) / 1000;
     accT += dtMs; accN++; worst = Math.max(worst, dtMs);
     if (accT >= 500) {
       var fps = accN * 1000 / accT; if (t > 2500) minFps = Math.min(minFps, fps); // 起動直後のカクつきは除く
-      WP.perf = { fps: Math.round(fps), minFps: minFps === 999 ? Math.round(fps) : Math.round(minFps), worstMs: Math.round(worst) };
-      accT = 0; accN = 0; worst = 0;
+      WP.perf = { fps: Math.round(fps), minFps: minFps === 999 ? Math.round(fps) : Math.round(minFps), worstMs: Math.round(worst), js: +(accJs / accN).toFixed(1) };
+      accT = 0; accN = 0; worst = 0; accJs = 0;
     }
     WP.fx.step(dt, t); stepGhost(t);
     if (WP.flow && WP.flow.tick) WP.flow.tick(t);
+    var jsMs = now() - t; accJs += jsMs;                        // このフレームで、私たちの JS が使った時間
+    if (recNow) { bk.jsSum += jsMs; if (jsMs > bk.jsMax) bk.jsMax = jsMs; }
     requestAnimationFrame(tick);
   }
 
@@ -543,18 +552,18 @@
     lines.push('振動: ' + WP.hapticMode() + ' / 音: ' + WP.audio.state() + ' / FPS: ' + WP.perf.fps + ' (最小 ' + WP.perf.minFps + ', 最悪フレーム ' + WP.perf.worstMs + 'ms)');
     lines.push('設定: ' + cfgStr);
     WP.perfSummary().forEach(function (l) { lines.push('計測（端末に保存、いつも記録） ' + l); });
-    var pr = WP.perfRecords(); if (pr.length) { lines.push('計測の記録（古い順。平均ms/p95ms/33ms超の数of総フレーム数）:'); pr.forEach(function (l) { lines.push('  ' + l); }); }
+    var pr = WP.perfRecords(); if (pr.length) { lines.push('計測の記録（古い順。平均ms/p95ms/33ms超の数of総フレーム数 JS=1フレームのJS時間。lab= 演出・影傾き・スライド・絵・背景単色・リバーブ・BGM・音・カード の順に 1=オン）:'); pr.forEach(function (l) { lines.push('  ' + l); }); }
     lines.push('コイン: ' + WP.fx.coinTotal() + ' / 完成した単語: ' + WP.log.entries.length);
     WP.log.entries.forEach(function (e, i) {
       lines.push((i + 1) + '. ' + e.word + ' [' + e.orient + '] ' + e.parts + 'パーツ ' + (e.ms / 1000).toFixed(1) + '秒 / 平均はめ ' + e.avgFit + 'ms (最大 ' + e.maxFit + 'ms) / ミス ' + e.misses + ' / ヒント ' + e.hints + (e.perfect ? ' / PERFECT' : '') +
-        (e.perfPlay ? ' | 描画 平均' + e.perfPlay.avg + 'ms p95 ' + e.perfPlay.p95 + 'ms 33ms超 ' + e.perfPlay.o33 + '/' + e.perfPlay.n : '') + (e.perfCeleb ? ' 演出中 平均' + e.perfCeleb.avg + 'ms 33ms超 ' + e.perfCeleb.o33 + '/' + e.perfCeleb.n : ''));
+        (e.perfPlay ? ' | 描画 平均' + e.perfPlay.avg + 'ms p95 ' + e.perfPlay.p95 + 'ms 33ms超 ' + e.perfPlay.o33 + '/' + e.perfPlay.n + ' JS平均' + e.perfPlay.js + 'ms(最大' + e.perfPlay.jsMax + ') 移動処理' + e.perfPlay.mv + 'ms(最大' + e.perfPlay.mvMax + ')' : '') + (e.perfCeleb ? ' 演出中 平均' + e.perfCeleb.avg + 'ms 33ms超 ' + e.perfCeleb.o33 + '/' + e.perfCeleb.n : ''));
     });
     return lines.join('\n');
   };
 
   // 画面の大きさが変わった（iPhone のアドレスバーの出入りなど）: 今の単語を組み直し、はめた分・コンボ・記録を引き継ぐ
-  function relayout() {
-    if (!cur || busy || drag || cur.entering) return;
+  function relayout(force) {
+    if (!cur || (busy && !force) || drag || cur.entering) return;   // force: 一時停止中（開発メニューから設定を変えた時）は、組み直してよい
     var old = cur, filled = old.slots.map(function (sl) { return sl.filled; });
     var keep = { combo: combo, misses: old.misses, hints: old.hints, fits: old.fits, t0: old.t0, lastFit: old.lastFit };
     buildWord(old.text, { animate: false, decoys: old.nDecoys });
@@ -570,6 +579,7 @@
 
   // ---- 公開（flow.js・dev.js・テストから呼ぶ） ----
   function slideIn() {
+    if (!cfg.SLIDE) { board.classList.remove('out'); return; }
     board.classList.remove('out'); board.classList.add('pre'); void board.offsetWidth; board.classList.remove('pre');
   }
   WP.game = {
@@ -581,7 +591,7 @@
     lock: function (b) { busy = !!b; },
     cancelDrag: function () { if (drag) endDrag(true); },
     resetCombo: function () { combo = 0; updateCombo(); },
-    rebuild: function () { relayout(); },
+    rebuild: function () { relayout(WP.flow && WP.flow.state && WP.flow.state() === 'paused'); },
     resetTutorial: function () { WP.store.set('wp.tut', '0'); tutorialActive = true; if (cur && !busy) startGhost(); },
     resetCoins: function () { WP.fx.resetCoins(); },
     clearLog: function () { WP.log.entries = []; },

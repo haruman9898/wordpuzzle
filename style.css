@@ -232,3 +232,9 @@ button.big:disabled{opacity:.4}
 #resPics{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:2px 0 8px}
 #resPics img{width:48px;height:48px;object-fit:contain}
 .row2{display:flex;gap:6px;justify-content:center}
+
+/* ===== proto4-d: 軽量化・切り分け ===== */
+#barFill{transform-origin:left center}
+html.noslide #board{transition:none}
+html.flatbg,html.flatbg body{background:var(--bg1)}
+html.flatbg .scr.opaque{background:var(--bg1)}

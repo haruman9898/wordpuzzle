@@ -12,6 +12,10 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
     window.__clicks=0; window.__iclicks=0; document.addEventListener('click',e=>{ if(e.target && e.target.tagName==='LABEL') window.__clicks++; if(e.target && e.target.tagName==='INPUT' && e.target.hasAttribute('switch')) window.__iclicks++; },true); });
   await p.goto(URL); await p.waitForTimeout(400);
   ok((await p.evaluate(()=>WP.hapticMode())).startsWith('ios-switch'),'iPhone-like env uses the ios-switch path ('+await p.evaluate(()=>WP.hapticMode())+')');
+  // 既定では、iPhone でコードからの振動は送らない（この iPhone では効かなかったため）。実験メニューの「強制」だけが送る
+  const dflt = await p.evaluate(()=>{ window.__clicks=0; WP.haptic('strong'); const a=window.__clicks; WP.haptic('strong',true); return [a,window.__clicks]; });
+  ok(dflt[0]===0 && dflt[1]===3,'iOS programmatic haptics are off by default; the experiment menu can still force them ('+dflt+')');
+  await p.evaluate(()=>{ WP.cfg.HAPTICS_IOS=true; });
   // 方式ごとに、強さに応じた回数のクリックが同期で出る
   for (const m of ['label-onscreen','label-offscreen','input','dispatch','ondemand']) {
     const r = await p.evaluate((m)=>{ WP.hapticSetMethod(m); const get=()=> m==='input' ? window.__iclicks : window.__clicks; window.__clicks=0; window.__iclicks=0; WP.haptic('light'); const a=get(); window.__clicks=0; window.__iclicks=0; WP.haptic('strong'); return [a,get()]; }, m);

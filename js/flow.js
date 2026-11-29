@@ -34,11 +34,12 @@
     dotsEl.innerHTML = o;
   }
   function timeLeft() { return run.limit + run.bonus - run.elapsed / 1000; }
+  var hudTxt = '', hudWarn = null;
   function renderTime() {
-    var left = timeLeft();
-    secsEl.textContent = Math.max(0, left).toFixed(1);
-    barFill.style.width = (Math.max(0, Math.min(1, left / run.limit)) * 100) + '%';
-    strip.classList.toggle('warn', left <= 10);
+    var left = timeLeft(), txt = Math.max(0, left).toFixed(1), warn = left <= 10;
+    if (txt !== hudTxt) { hudTxt = txt; secsEl.textContent = txt; }                       // 0.1秒ごとにしか変わらない
+    barFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / run.limit)).toFixed(4) + ')'; // 幅ではなく transform（再レイアウトしない）
+    if (warn !== hudWarn) { hudWarn = warn; strip.classList.toggle('warn', warn); }
   }
 
   // ---- 画面遷移 ----

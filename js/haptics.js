@@ -59,6 +59,7 @@
 
   WP.haptic = function (level, force) {
     if (!WP.cfg.HAPTICS && !force) return;
+    if (mode === 'ios-switch' && !WP.cfg.HAPTICS_IOS && !force) return;   // 効かない端末で、毎回クリックを送らない
     try {
       if (mode === 'vibrate') navigator.vibrate(PATTERNS[level] || PATTERNS.light);
       else if (mode === 'ios-switch' && label) { var n = CLICKS[level] || 1; for (var i = 0; i < n; i++) tick(); } // 同期で発火

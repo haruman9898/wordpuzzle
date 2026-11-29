@@ -52,8 +52,9 @@
   function flushPerf() {
     if (!perfPending) return;
     perfPending.entry.perfCeleb = snapB(perfB.celeb);
-    var vv = window.visualViewport ? +window.visualViewport.scale.toFixed(2) : 1;
-    var a = perfLoad(); a.push({ t: Date.now(), dev: WP.DEV ? 1 : 0, vv: vv, w: window.innerWidth, h: window.innerHeight, word: perfPending.entry.word, play: perfPending.entry.perfPlay, celeb: perfPending.entry.perfCeleb });
+    var vv = window.visualViewport ? +window.visualViewport.scale.toFixed(2) : 1, eq = (WP.shop && WP.shop.state) ? WP.shop.state().eq : {};
+    var a = perfLoad(); a.push({ t: Date.now(), dev: WP.DEV ? 1 : 0, vv: vv, w: window.innerWidth, h: window.innerHeight, bg: eq.bg, pal: eq.pal, or: cfg.POOL_ORIENTATION,
+      lab: [cfg.FX, cfg.PIECE_FX, cfg.SLIDE, cfg.PIC_POP, cfg.BG_FLAT, cfg.REVERB, cfg.BGM, cfg.AUDIO_ON, cfg.CARD].map(function (v) { return v ? 1 : 0; }).join(''), word: perfPending.entry.word, play: perfPending.entry.perfPlay, celeb: perfPending.entry.perfCeleb });
     WP.store.set(PKEY, JSON.stringify(a.slice(-80)));
     perfPending = null; perfB.celeb = newB();
   }
@@ -61,7 +62,7 @@
   WP.perfRecords = function () {
     function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
     function f(q) { return q ? q.avg + '/' + q.p95 + '/' + q.o33 + 'of' + q.n + ' JS' + (q.js == null ? '?' : q.js) : '-'; }
-    return perfLoad().slice(-30).map(function (x) { return hm(x.t) + ' ' + (x.dev ? 'dev ' : '通常') + ' ' + (x.word + '     ').slice(0, 5) + ' プレイ ' + f(x.play) + ' | 演出 ' + f(x.celeb) + ' | 拡大率' + (x.vv == null ? '?' : x.vv); });
+    return perfLoad().slice(-30).map(function (x) { return hm(x.t) + ' ' + (x.dev ? 'dev ' : '通常') + ' ' + (x.word + '     ').slice(0, 5) + ' プレイ ' + f(x.play) + ' | 演出 ' + f(x.celeb) + ' | 拡大率' + (x.vv == null ? '?' : x.vv) + ' ' + (x.bg || '?') + '/' + (x.pal || '?') + '/' + (x.or || '?') + ' lab=' + (x.lab || '?'); });
   };
   WP.perfSummary = function () {
     var a = perfLoad(), out = [];
@@ -551,7 +552,7 @@
     lines.push('振動: ' + WP.hapticMode() + ' / 音: ' + WP.audio.state() + ' / FPS: ' + WP.perf.fps + ' (最小 ' + WP.perf.minFps + ', 最悪フレーム ' + WP.perf.worstMs + 'ms)');
     lines.push('設定: ' + cfgStr);
     WP.perfSummary().forEach(function (l) { lines.push('計測（端末に保存、いつも記録） ' + l); });
-    var pr = WP.perfRecords(); if (pr.length) { lines.push('計測の記録（古い順。平均ms/p95ms/33ms超の数of総フレーム数）:'); pr.forEach(function (l) { lines.push('  ' + l); }); }
+    var pr = WP.perfRecords(); if (pr.length) { lines.push('計測の記録（古い順。平均ms/p95ms/33ms超の数of総フレーム数 JS=1フレームのJS時間。lab= 演出・影傾き・スライド・絵・背景単色・リバーブ・BGM・音・カード の順に 1=オン）:'); pr.forEach(function (l) { lines.push('  ' + l); }); }
     lines.push('コイン: ' + WP.fx.coinTotal() + ' / 完成した単語: ' + WP.log.entries.length);
     WP.log.entries.forEach(function (e, i) {
       lines.push((i + 1) + '. ' + e.word + ' [' + e.orient + '] ' + e.parts + 'パーツ ' + (e.ms / 1000).toFixed(1) + '秒 / 平均はめ ' + e.avgFit + 'ms (最大 ' + e.maxFit + 'ms) / ミス ' + e.misses + ' / ヒント ' + e.hints + (e.perfect ? ' / PERFECT' : '') +
@@ -561,8 +562,8 @@
   };
 
   // 画面の大きさが変わった（iPhone のアドレスバーの出入りなど）: 今の単語を組み直し、はめた分・コンボ・記録を引き継ぐ
-  function relayout() {
-    if (!cur || busy || drag || cur.entering) return;
+  function relayout(force) {
+    if (!cur || (busy && !force) || drag || cur.entering) return;   // force: 一時停止中（開発メニューから設定を変えた時）は、組み直してよい
     var old = cur, filled = old.slots.map(function (sl) { return sl.filled; });
     var keep = { combo: combo, misses: old.misses, hints: old.hints, fits: old.fits, t0: old.t0, lastFit: old.lastFit };
     buildWord(old.text, { animate: false, decoys: old.nDecoys });
@@ -590,7 +591,7 @@
     lock: function (b) { busy = !!b; },
     cancelDrag: function () { if (drag) endDrag(true); },
     resetCombo: function () { combo = 0; updateCombo(); },
-    rebuild: function () { relayout(); },
+    rebuild: function () { relayout(WP.flow && WP.flow.state && WP.flow.state() === 'paused'); },
     resetTutorial: function () { WP.store.set('wp.tut', '0'); tutorialActive = true; if (cur && !busy) startGhost(); },
     resetCoins: function () { WP.fx.resetCoins(); },
     clearLog: function () { WP.log.entries = []; },

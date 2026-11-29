@@ -33,6 +33,7 @@
     PIC_POP: true,              // 完成時のイラストの弾け
     BG_FLAT: false,             // 背景を単色にする（軽くするため）
     REVERB: true,               // 効果音・BGMのリバーブ
+    AUDIO_ON: true,             // 音を全部止める（オフで AudioContext と無音ループも止める。切り分け用）
     IOS_HAPTIC_CTX: 'pointerup',  // はめた時の振動を出す場面: 'pointerup'（指を離した直後）/ 'touchend'（タッチ終了イベント）
     HAPTIC_ON_GRAB: false,      // 掴んだ瞬間にも軽く振動（実験。この iPhone では効かなかったので、既定はオフ）
     HAPTICS_IOS: false,         // iPhone でコードから振動を試す（実験。この iPhone では効かなかったので、既定はオフ）
@@ -52,6 +53,8 @@
   WP.applyLab = function () {
     var c = document.documentElement.classList;
     c.toggle('noslide', !WP.cfg.SLIDE); c.toggle('flatbg', !!WP.cfg.BG_FLAT);
+    var fx = document.querySelector('#fx'); if (fx) fx.style.display = WP.cfg.FX ? '' : 'none';   // 演出オフの時は、全画面の canvas も隠す
+    if (WP.audio && WP.audio.applyOn) WP.audio.applyOn();
   };
   WP.applyLab();
 

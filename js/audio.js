@@ -48,6 +48,7 @@
   }
 
   function unlock() {
+    if (!WP.cfg.AUDIO_ON) return;
     var c = ensure();
     if (!c) return;
     try { if (c.state !== 'running' && c.resume) c.resume().catch(function () {}); } catch (e) {}
@@ -62,7 +63,7 @@
 
   // 1つの音: 周波数 f から f2 へスライドしながら、短く減衰する。rev = リバーブへ送る量
   function tone(o) {
-    if (WP.cfg.MUTE) return;
+    if (WP.cfg.MUTE || !WP.cfg.AUDIO_ON) return;
     var c = ensure(); if (!c) return;
     var t0 = c.currentTime + (o.delay || 0), dur = o.dur || 0.15;
     var osc = c.createOscillator(), g = c.createGain();
@@ -81,7 +82,7 @@
 
   // 打音のクリック（帯域を絞ったノイズの一瞬）
   function click(o) {
-    if (WP.cfg.MUTE) return;
+    if (WP.cfg.MUTE || !WP.cfg.AUDIO_ON) return;
     var c = ensure(); if (!c || !noiseBuf) return;
     var t0 = c.currentTime + (o.delay || 0), dur = o.dur || 0.03;
     var src = c.createBufferSource(); src.buffer = noiseBuf;
@@ -111,6 +112,8 @@
   }
   function bgmSchedule() {
     if (!ctx || !bgm.on) return;
+    // BGM がオフ・ミュート・音オフの間は、音のもと（oscillator など）を作らない。戻した時に、遅れを取り戻す音の連打にならないよう、時刻だけ進める
+    if (!WP.cfg.BGM || WP.cfg.MUTE || !WP.cfg.AUDIO_ON) { bgm.next = ctx.currentTime + 0.05; return; }
     while (bgm.next < ctx.currentTime + 0.35) {
       var s = bgm.step, chord = CHORDS[Math.floor(s / 16) % 4], t = bgm.next;
       if (s % 16 === 0) chord.forEach(function (n) { bgmNote(n - 12, t, 2.6, 0.16, 'sine'); });         // 和音（低め・長め）
@@ -127,8 +130,22 @@
     bgmGain.gain.setTargetAtTime(bgmTarget(), ctx.currentTime, 0.25);
   }
 
+  // 音を全部止める/戻す（AudioContext と、無音ループの <audio> も）
+  function applyOn() {
+    if (!ctx) return;
+    if (WP.cfg.AUDIO_ON) {
+      try { if (ctx.resume) ctx.resume().catch(function () {}); } catch (e) {}
+      if (silentEl) { try { var pp = silentEl.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {} }
+    } else {
+      try { if (ctx.suspend) ctx.suspend().catch(function () {}); } catch (e) {}
+      if (silentEl) { try { silentEl.pause(); } catch (e) {} }
+    }
+    bgmApply();
+  }
+
   WP.audio = {
-    unlock: unlock,
+    unlock: unlock, applyOn: applyOn,
+    silentPaused: function () { return !silentEl || silentEl.paused; },
     state: function () { return ctx ? ctx.state : 'none'; },
     setVolume: function (v) { if (master) master.gain.value = v; },
     bgm: function (on) {

@@ -34,7 +34,7 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
   // 4) ヒント: 5秒止まると震える
   st = await state(p); ok(!st.pieces.some(x=>x.shaking),'no shake right after action');
   await p.waitForTimeout(5300);
-  st = await state(p); ok(st.pieces.some(x=>x.shaking),'hint shakes after HINT_DELAY_SEC (hints='+st.hints+')');
+  st = await state(p); ok(st.pieces.some(x=>x.shaking && x.anim==='shake'),'hint shakes after HINT_DELAY_SEC — the animation really playing is shake (hints='+st.hints+')');
   await p.screenshot({path:(process.env.OUT||'/tmp')+'/h_hint.png'});
   // 5) 掴んだら止まる
   const sk = st.pieces.find(x=>x.shaking);

@@ -54,6 +54,7 @@
     perfPending.entry.perfCeleb = snapB(perfB.celeb);
     var vv = window.visualViewport ? +window.visualViewport.scale.toFixed(2) : 1, eq = (WP.shop && WP.shop.state) ? WP.shop.state().eq : {};
     var a = perfLoad(); a.push({ t: Date.now(), dev: WP.DEV ? 1 : 0, vv: vv, w: window.innerWidth, h: window.innerHeight, bg: eq.bg, pal: eq.pal, or: cfg.POOL_ORIENTATION,
+      rs: cfg.RESKIN ? 1 : 0, ms: perfPending.entry.ms, af: perfPending.entry.avgFit, mi: perfPending.entry.misses,
       lab: [cfg.FX, cfg.PIECE_FX, cfg.SLIDE, cfg.PIC_POP, cfg.BG_FLAT, cfg.REVERB, cfg.BGM, cfg.AUDIO_ON, cfg.CARD].map(function (v) { return v ? 1 : 0; }).join(''), word: perfPending.entry.word, play: perfPending.entry.perfPlay, celeb: perfPending.entry.perfCeleb });
     WP.store.set(PKEY, JSON.stringify(a.slice(-80)));
     perfPending = null; perfB.celeb = newB();
@@ -62,7 +63,7 @@
   WP.perfRecords = function () {
     function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
     function f(q) { return q ? q.avg + '/' + q.p95 + '/' + q.o33 + 'of' + q.n + ' JS' + (q.js == null ? '?' : q.js) : '-'; }
-    return perfLoad().slice(-30).map(function (x) { return hm(x.t) + ' ' + (x.dev ? 'dev ' : '通常') + ' ' + (x.word + '     ').slice(0, 5) + ' プレイ ' + f(x.play) + ' | 演出 ' + f(x.celeb) + ' | 拡大率' + (x.vv == null ? '?' : x.vv) + ' ' + (x.bg || '?') + '/' + (x.pal || '?') + '/' + (x.or || '?') + ' lab=' + (x.lab || '?'); });
+    return perfLoad().slice(-30).map(function (x) { return hm(x.t) + ' ' + (x.dev ? 'dev ' : '通常') + ' ' + (x.word + '     ').slice(0, 5) + ' プレイ ' + f(x.play) + ' | 演出 ' + f(x.celeb) + ' | 拡大率' + (x.vv == null ? '?' : x.vv) + ' ' + (x.bg || '?') + '/' + (x.pal || '?') + '/' + (x.or || '?') + ' lab=' + (x.lab || '?') + ' | reskin=' + (x.rs == null ? '?' : x.rs) + ' 単語' + (x.ms == null ? '?' : (x.ms / 1000).toFixed(1)) + '秒 はめ平均' + (x.af == null ? '?' : x.af) + 'ms ミス' + (x.mi == null ? '?' : x.mi); });
   };
   WP.perfSummary = function () {
     var a = perfLoad(), out = [];
@@ -87,6 +88,11 @@
       if (t < 1) requestAnimationFrame(f); else if (done) done();
     })(t0);
     return tk;
+  }
+  // 1回だけ動くアニメーション。終わったら、クラスを外す（残すと、後から付くヒントの揺れ `.shake` に勝ってしまう）
+  function pulse(node, cls) {
+    restartClass(node, cls);
+    node.addEventListener('animationend', function f(e) { if (e.animationName !== cls) return; node.classList.remove(cls); node.removeEventListener('animationend', f); });
   }
   function restartClass(node, cls) { node.classList.remove(cls); void node.getBoundingClientRect(); node.classList.add(cls); }
 
@@ -250,13 +256,59 @@
       el('path', { 'class': 'pshadow', d: p.d, 'stroke-width': sw }, p.inner);
       p.pathEl = el('path', { 'class': 'pp', d: p.d, 'stroke-width': sw, stroke: p.color }, p.inner);
       if (cfg.GLOSS) el('path', { 'class': 'phi', d: p.d, 'stroke-width': sw * 0.28, transform: 'translate(-1.6 -1.8)' }, p.inner);
-      var len = p.pathEl.getTotalLength(), n = Math.max(2, Math.ceil(len / 4));
-      p.pts = [];
-      for (var i = 0; i <= n; i++) { var pt = p.pathEl.getPointAtLength(len * i / n); p.pts.push([pt.x, pt.y]); }
+      samplePts(p);
       setPos(p, p.hx, p.hy);
     });
     cur.pieces = pieces;
   }
+
+  // パーツの当たり判定用の点（線の上を一定間隔で）
+  function samplePts(p) {
+    var len = p.pathEl.getTotalLength(), n = Math.max(2, Math.ceil(len / 4));
+    p.pts = [];
+    for (var i = 0; i <= n; i++) { var pt = p.pathEl.getPointAtLength(len * i / n); p.pts.push([pt.x, pt.y]); }
+  }
+
+  // 形を変えたパーツを、置き場の中に収め、ほかのパーツと重ならない所へ動かす
+  function placeAfterReskin(p) {
+    var s = cur.s, minX = 16 + p.w / 2, maxX = W - 16 - p.w / 2, minY = cur.poolTop + p.h / 2, maxY = cur.poolBottom - p.h / 2;
+    function clampX(x) { return clamp(x, minX, Math.max(minX, maxX)); }
+    function clampY(y) { return clamp(y, minY, Math.max(minY, maxY)); }
+    function free(x, y) {
+      return cur.pieces.every(function (q) { return q === p || q.locked || (Math.abs(x - q.hx) > (p.w + q.w) / 2 + 4 || Math.abs(y - q.hy) > (p.h + q.h) / 2 + 4); });
+    }
+    var x = clampX(p.hx), y = clampY(p.hy);
+    if (!free(x, y)) {
+      for (var i = 0; i < 120; i++) {
+        var tx = minX + Math.random() * Math.max(0, maxX - minX), ty = minY + Math.random() * Math.max(0, maxY - minY);
+        if (free(tx, ty)) { x = tx; y = ty; break; }
+      }
+    }
+    p.hx = x; p.hy = y;
+  }
+
+  function reskinPiece(p, slot) {
+    var sw = cur.sw, s = cur.s, box = slot.box;
+    p.slot = cur.slots.indexOf(slot); p.d = slot.d; p.box = box;
+    p.w = (box.w + sw) * s; p.h = (box.h + sw) * s; p.cx = box.x + box.w / 2; p.cy = box.y + box.h / 2;
+    [].forEach.call(p.inner.querySelectorAll('path'), function (el) { el.setAttribute('d', slot.d); });
+    samplePts(p);
+    var x0 = p.x, y0 = p.y; placeAfterReskin(p);
+    if (p.anim) p.anim.cancel = true;
+    p.anim = tween(180, function (t) { var e = easeOutBack(t); setPos(p, x0 + (p.hx - x0) * e, y0 + (p.hy - y0) * e); });
+    pulse(p.inner, 'reskin');
+  }
+
+  // 同じ型のパーツを別の枠に使うと、元の枠の形のパーツが、使われた枠の形のまま残る（お邪魔パーツに見えて迷う）。
+  // 残ったパーツのうち、元の枠がもう埋まっているものは、まだ空いている枠の形に変える。お邪魔パーツは、そのまま。
+  function reskinType(type) {
+    if (!cfg.RESKIN || cfg.POOL_ORIENTATION === 'canonical' || !cur) return;
+    var rem = cur.pieces.filter(function (p) { return !p.locked && !p.decoy && p.type === type; });
+    var taken = {}; rem.forEach(function (p) { if (!cur.slots[p.slot].filled) taken[p.slot] = true; });
+    var free = cur.slots.filter(function (sl, i) { return !sl.filled && sl.type === type && !taken[i]; });
+    rem.forEach(function (p) { if (cur.slots[p.slot].filled && free.length) reskinPiece(p, free.shift()); });
+  }
+  function reskinAll() { var seen = {}; (cur ? cur.slots : []).forEach(function (sl) { if (!seen[sl.type]) { seen[sl.type] = true; reskinType(sl.type); } }); }
 
   function setAngle(p, a) {
     p.angle = a;
@@ -355,7 +407,7 @@
     // 合わない枠: 近づいたら軽く弾かれる演出（指の下から動かしはしない。離した時に元の場所へ戻る）
     var near = nearest(x, y, function () { return true; });
     var wrongNow = !cand && near.slot && near.slot.type !== p.type && near.d < cfg.SNAP_RADIUS * 0.55;
-    if (wrongNow && !d.wrong) { restartClass(p.inner, 'wobble'); WP.audio.wrong(); }
+    if (wrongNow && !d.wrong) { pulse(p.inner, 'wobble'); WP.audio.wrong(); }
     d.wrong = wrongNow;
 
     if (cand) { setAngle(p, 0); setPos(p, cand.cx, cand.cy); } else setPos(p, x, y);
@@ -391,6 +443,7 @@
     p.g.remove();
     var t = now(); cur.fits.push(Math.round(t - cur.lastFit)); cur.lastFit = t;
     combo++; updateCombo();
+    reskinType(slot.type);
     if (combo >= 2) floatText(slot.cx, slot.cy - 30, '×' + combo);
     if (tutorialActive) { tutorialActive = false; WP.store.set('wp.tut', '1'); stopGhostEl(); }
 
@@ -545,7 +598,7 @@
   // ---- ログ ----
   WP.logText = function () {
     var lines = [];
-    var cfgStr = ['SNAP_RADIUS', 'DRAG_OFFSET_Y', 'HINT_DELAY_SEC', 'STROKE', 'POOL_ORIENTATION', 'COINS_PER_WORD'].map(function (k) { return k + '=' + cfg[k]; }).join(' ');
+    var cfgStr = ['SNAP_RADIUS', 'DRAG_OFFSET_Y', 'HINT_DELAY_SEC', 'STROKE', 'POOL_ORIENTATION', 'RESKIN', 'COINS_PER_WORD'].map(function (k) { return k + '=' + cfg[k]; }).join(' ');
     lines.push('BUILD ' + WP.BUILD + ' / ' + new Date().toISOString());
     lines.push('端末: ' + navigator.userAgent.replace(/\s+/g, ' ').slice(0, 90));
     lines.push('画面: ' + window.innerWidth + 'x' + window.innerHeight + ' @' + (window.devicePixelRatio || 1) + 'x');
@@ -573,6 +626,7 @@
       var pc = cur.pieces.filter(function (p) { return !p.locked && p.type === sl.type; })[0];
       if (pc) { pc.locked = true; pc.g.remove(); }
     });
+    reskinAll();
     cur.misses = keep.misses; cur.hints = keep.hints; cur.fits = keep.fits; cur.t0 = keep.t0; cur.lastFit = keep.lastFit;
     combo = keep.combo; updateCombo();
   }
@@ -591,6 +645,7 @@
     lock: function (b) { busy = !!b; },
     cancelDrag: function () { if (drag) endDrag(true); },
     resetCombo: function () { combo = 0; updateCombo(); },
+    reskinNow: function () { reskinAll(); },
     rebuild: function () { relayout(WP.flow && WP.flow.state && WP.flow.state() === 'paused'); },
     resetTutorial: function () { WP.store.set('wp.tut', '0'); tutorialActive = true; if (cur && !busy) startGhost(); },
     resetCoins: function () { WP.fx.resetCoins(); },
@@ -599,8 +654,8 @@
     debug: function () {
       return { word: cur && cur.text, combo: combo, busy: busy, entering: cur && cur.entering, coins: WP.fx.coinTotal(), misses: cur && cur.misses, hints: cur && cur.hints,
                W: W, H: H, s: cur && cur.s, poolBottom: cur && cur.poolBottom,
-               slots: cur && cur.slots.map(function (s) { return { type: s.type, x: s.cx, y: s.cy, filled: s.filled, letter: s.letter }; }),
-               pieces: cur && cur.pieces.map(function (p) { return { decoy: !!p.decoy, type: p.type, x: p.x, y: p.y, hx: p.hx, hy: p.hy, locked: p.locked, w: p.w, h: p.h, shaking: p === hintPiece }; }) };
+               slots: cur && cur.slots.map(function (s) { return { d: s.d, type: s.type, x: s.cx, y: s.cy, filled: s.filled, letter: s.letter }; }),
+               pieces: cur && cur.pieces.map(function (p) { return { d: p.d, decoy: !!p.decoy, type: p.type, x: p.x, y: p.y, hx: p.hx, hy: p.hy, locked: p.locked, w: p.w, h: p.h, shaking: p === hintPiece, anim: p.inner ? getComputedStyle(p.inner).animationName : '' }; }) };
     }
   };
 

@@ -46,7 +46,7 @@ async function completeWord(p){ let n=0; while(n++<24){ const st=await state(p);
 
   // 5) ヒントはお邪魔パーツを指さない
   await p.waitForTimeout(5400); a = await state(p);
-  ok(a.pieces.some(x=>x.shaking) && !a.pieces.filter(x=>x.shaking).some(x=>x.decoy),'the hint shakes a real piece, never a decoy');
+  ok(a.pieces.some(x=>x.anim==='shake') && !a.pieces.filter(x=>x.anim==='shake').some(x=>x.decoy),'the hint really shakes a real piece (animation = shake), never a decoy');
 
   // 6) お邪魔パーツを無視して、ワードを完成できる。完成したらお邪魔パーツは消える
   await completeWord(p); await p.waitForTimeout(500);

@@ -36,6 +36,7 @@
       h += '<div class="row"><label>' + s[1] + '</label><input type="range" data-k="' + s[0] + '" data-rb="' + s[5] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + cfg[s[0]] + '"><span class="v" data-v="' + s[0] + '">' + cfg[s[0]] + '</span></div>';
     });
     h += '<div class="row"><label>パーツの見せ方</label><select id="devOrient"><option value="matched">matched（枠と同じ形）</option><option value="canonical">canonical（型ごとの標準形）</option></select></div>';
+    h += '<div class="row"><label>残りのパーツを、空いた枠の形に合わせる（オフ = 従来）</label><input type="checkbox" id="devReskin"></div>';
     h += '<div class="row"><label>フリープレイの単語</label><select id="devWord"><option value="random">ランダム</option>' + WP.WORDS_ALL.map(function (w) { return '<option>' + w + '</option>'; }).join('') + '</select></div>';
     h += '<div class="row"><label>パーツのつや</label><input type="checkbox" id="devGloss"></div>';
     h += '<div class="row"><label>文字枠のカード</label><input type="checkbox" id="devCard"></div>';
@@ -64,6 +65,7 @@
     $('#devWord').value = cfg.WORD;
     $('#devGloss').checked = cfg.GLOSS;
     $('#devCard').checked = cfg.CARD;
+    $('#devReskin').checked = cfg.RESKIN;
     $('#devMute').checked = cfg.MUTE;
     $('#devBgm').checked = cfg.BGM;
     $('#devHaptics').checked = cfg.HAPTICS;
@@ -96,6 +98,7 @@
   function setLab(map) { Object.keys(map).forEach(function (k) { cfg[k] = map[k]; }); changed(false); WP.applyLab(); WP.audio.bgmRefresh(); WP.game.rebuild(); renderLab(); }
   function open() {
     WP.flow.pause();
+    $('#devReskin').checked = cfg.RESKIN;   // 他の経路で値が変わっていても、表示を合わせる
     $('#devHm').textContent = WP.hapticMode();
     $('#devLog').value = WP.logText();
     dev.hidden = false;
@@ -128,6 +131,7 @@
   $('#devWord').addEventListener('change', function (e) { cfg.WORD = e.target.value; changed(false); WP.flow.freePlay(); close(); });
   $('#devGloss').addEventListener('change', function (e) { cfg.GLOSS = e.target.checked; changed(true); });
   $('#devCard').addEventListener('change', function (e) { cfg.CARD = e.target.checked; changed(true); });
+  $('#devReskin').addEventListener('change', function (e) { cfg.RESKIN = e.target.checked; changed(false); if (cfg.RESKIN) WP.game.reskinNow(); });
   $('#devMute').addEventListener('change', function (e) { cfg.MUTE = e.target.checked; changed(false); WP.audio.bgmRefresh(); });
   $('#devBgm').addEventListener('change', function (e) { cfg.BGM = e.target.checked; changed(false); WP.audio.bgmRefresh(); });
   $('#devHmethod').addEventListener('change', function (e) { WP.hapticSetMethod(e.target.value); $('#devHm').textContent = WP.hapticMode(); });

@@ -20,6 +20,7 @@
     GLOSS: false,               // パーツ・文字のつや（白いハイライト線）。proto2-a では入れていたが、見た目が好まれず既定はオフ
     CARD: true,                 // 文字枠の後ろの白いカード
     STROKE: 12,                 // 線の太さ（座標単位。承認済み = 12）
+    RESKIN: true,               // 残りのパーツの形を、空いた枠の形に合わせる（true = 案a。false = 従来どおり。難易度が下がる可能性があるので、すぐ切り替えられる）
     POOL_ORIENTATION: 'matched',// 'matched' = 枠と同じ形 / 'canonical' = 型ごとの標準形
     VOLUME: 0.7,
     BGM: true,                  // BGM（ミュートとは別に切れる）
@@ -49,6 +50,10 @@
     Object.keys(saved).forEach(function (k) { if (k in WP.DEFAULTS) WP.cfg[k] = saved[k]; });
   } catch (e) { /* 壊れた保存値は無視 */ }
   WP.saveCfg = function () { WP.store.set(KEY, JSON.stringify(WP.cfg)); };
+  // URL でも切り替えられる: ?reskin=0（従来）/ ?reskin=1（残りのパーツの形を、空いた枠に合わせる）。保存される
+  var rq = (location.search.match(/[?&]reskin=(\w+)/) || [])[1];
+  if (rq === '0' || rq === '1') { WP.cfg.RESKIN = rq === '1'; WP.saveCfg(); }
+
   // 切り分け用の設定を、画面に反映する（html のクラス）
   WP.applyLab = function () {
     var c = document.documentElement.classList;

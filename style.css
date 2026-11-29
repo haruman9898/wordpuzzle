@@ -238,3 +238,5 @@ button.big:disabled{opacity:.4}
 html.noslide #board{transition:none}
 html.flatbg,html.flatbg body{background:var(--bg1)}
 html.flatbg .scr.opaque{background:var(--bg1)}
+#board .pinner.reskin{animation:reskin .3s ease-out}
+@keyframes reskin{0%{transform:scale(.7);opacity:.5}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}

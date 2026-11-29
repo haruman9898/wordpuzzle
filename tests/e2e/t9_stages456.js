@@ -16,12 +16,12 @@ async function completeWord(p){ let n=0; while(n++<24){ const st=await state(p);
       if(tot<st.band[0]||tot>st.band[1]) bad++; if(new Set(ws).size!==ws.length||ws.length!==st.words) rep++; if(ws.filter(w=>w.length>=(st.longLen||4)).length<(st.minLong||0)) longBad++; }
     return {id:st.id,bad,rep,longBad,none,variety:all.size}; }));
   draw.forEach(d=>ok(d.bad===0&&d.rep===0&&d.longBad===0&&d.none===0,'stage '+d.id+': 200 draws in band, distinct, conditions met (words seen: '+d.variety+')'));
-  ok(await p.evaluate(()=>WP.STAGES.length)===12,'12 stages defined');
+  ok(await p.evaluate(()=>WP.STAGES.length)===20,'20 stages defined');
 
   // 2) 解放: ステージ4は、3をクリアするまで閉じている
   await p.evaluate(()=>{ WP.progress.clear(); WP.progress.setStars(1,3); WP.progress.setStars(2,3); WP.flow.goSelect(); });
   let dis = await p.evaluate(()=>[...document.querySelectorAll('.cardbtn')].map(b=>b.disabled||b.classList.contains('locked')));
-  ok(dis.length===12 && dis[2]===false && dis[3]===true,'12 cards; stage 4 locked until stage 3 is cleared ('+dis+')');
+  ok(dis.length===20 && dis[2]===false && dis[3]===true,'20 cards; stage 4 locked until stage 3 is cleared ('+dis+')');
   await p.screenshot({path:OUT+'/n_select6.png'});
   await p.evaluate(()=>{ WP.progress.setStars(3,3); WP.flow.goSelect(); });
   dis = await p.evaluate(()=>[...document.querySelectorAll('.cardbtn')].map(b=>b.disabled));

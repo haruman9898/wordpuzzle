@@ -20,7 +20,7 @@ async function waitState(p, want, ms=8000){ const t=Date.now(); while(Date.now()
   ok(await p.evaluate(()=>WP.book.all.length)===206,'book has 206 words');
   ok(await p.evaluate(()=>WP.CATEGORIES.reduce((a,c)=>a+c.words.length,0))===206,'categories add up to 206');
   // 各ステージを開始して、置き場の重なりと全パーツの大きさを検査
-  for (const id of [6,8,10,12]) {
+  for (const id of [6,10,12,14,16,17,18,19,20]) {
     await p.evaluate((i)=>WP.flow.goSelect(),id); await p.click('.cardbtn[data-id="'+id+'"]');
     ok(await waitState(p,'play',9000),'stage '+id+' reaches play');
     const st = await state(p); const ps = st.pieces;

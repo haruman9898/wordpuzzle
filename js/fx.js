@@ -34,6 +34,7 @@
 
   // ---- 発生 ----
   function coins(n) {
+    if (!WP.cfg.FX) { addCoins(n); return; }   // 演出オフ: コインは、降らせずに、すぐ加える
     var sr = stageEl.getBoundingClientRect(), jr = jarEl.getBoundingClientRect();
     var jx = jr.left + jr.width * 0.3, jy = jr.top + jr.height * 0.5, t = performance.now();
     for (var i = 0; i < n; i++) {
@@ -43,6 +44,7 @@
   }
   // 火花: 放射状に飛ぶ。burstView はビューポートの座標、burst は盤面の座標
   function burstView(x, y, color, n) {
+    if (!WP.cfg.FX) return;
     n = n || 12;
     for (var i = 0; i < n && sparks.length < MAX_SPARKS; i++) {
       var a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 220;
@@ -52,12 +54,12 @@
   }
   function burst(x, y, color, n) { var p = boardToView(x, y); burstView(p.x, p.y, color, n); }
   // 光の輪
-  function ringView(x, y, color, r1) { rings.push({ x: x, y: y, life: 0, max: 0.38, color: color, r0: 8, r1: r1 || 56 }); }
+  function ringView(x, y, color, r1) { if (!WP.cfg.FX) return; rings.push({ x: x, y: y, life: 0, max: 0.38, color: color, r0: 8, r1: r1 || 56 }); }
   function ring(x, y, color, r1) { var p = boardToView(x, y); ringView(p.x, p.y, color, r1); }
   // コインの増減（着せ替えの購入など）
   function addCoins(n) { total += n; WP.store.set('wp.coins', String(total)); renderJar(); }
   function spend(n) { if (total < n) return false; total -= n; WP.store.set('wp.coins', String(total)); renderJar(); return true; }
-  function shake() { restartClass(stageEl, 'shake'); }
+  function shake() { if (WP.cfg.FX) restartClass(stageEl, 'shake'); }
 
   // ---- 描画 ----
   function drawCoin(c) {

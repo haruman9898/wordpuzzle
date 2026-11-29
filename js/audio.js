@@ -75,7 +75,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g); g.connect(master);
     var rev = o.rev == null ? 0.35 : o.rev;
-    if (rev > 0 && revIn) { var rg = c.createGain(); rg.gain.value = rev; g.connect(rg); rg.connect(revIn); }
+    if (rev > 0 && revIn && WP.cfg.REVERB) { var rg = c.createGain(); rg.gain.value = rev; g.connect(rg); rg.connect(revIn); }
     osc.start(t0); osc.stop(t0 + dur + 0.05);
   }
 
@@ -106,7 +106,7 @@
     o.type = type || 'triangle'; o.frequency.value = bgmFreq(semi);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(bgmGain);
-    if (revIn) { var rg = ctx.createGain(); rg.gain.value = 0.5; g.connect(rg); rg.connect(revIn); }
+    if (revIn && WP.cfg.REVERB) { var rg = ctx.createGain(); rg.gain.value = 0.5; g.connect(rg); rg.connect(revIn); }
     o.start(t); o.stop(t + dur + 0.05);
   }
   function bgmSchedule() {

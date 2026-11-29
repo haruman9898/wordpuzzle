@@ -5,11 +5,11 @@
   var WP = window.WP;
   var $ = function (s) { return document.querySelector(s); };
 
-  // 出題される全単語（ステージの出題順に、重複なし）
-  var ALL = [];
-  WP.STAGES.forEach(function (st) { st.pool.forEach(function (w) { if (ALL.indexOf(w) < 0) ALL.push(w); }); });
+  // 全単語（カテゴリ順。js/words.js）
+  var ALL = WP.WORD_LIST.slice();
   var PICS = ALL.filter(function (w) { return WP.pics.has(w); });
   var TEXTS = ALL.filter(function (w) { return !WP.pics.has(w); });
+  var tab = WP.CATEGORIES[1].id;   // 開いた時のタブ（さいしょ の次の「どうぶつ」）
 
   var KEY = 'wp.book.v1';
   function load() {
@@ -36,15 +36,22 @@
     // 文字ごとに、最初のパーツの型の色（今の文字の色）で
     return w.split('').map(function (ch) { var t = WP.LETTERS[ch][0].t; return '<b style="color:' + WP.COLORS[t] + '">' + ch + '</b>'; }).join('');
   }
+  function catCount(c) { var n = 0; c.words.forEach(function (w) { if (count(w) > 0) n++; }); return n; }
   function render() {
     $('#bookCount').textContent = total() + ' / ' + ALL.length;
-    var o = PICS.map(function (w) {
+    $('#bookTabs').innerHTML = WP.CATEGORIES.map(function (c) {
+      return '<button type="button" class="tab' + (c.id === tab ? ' on' : '') + '" data-c="' + c.id + '">' + c.name + '<small>' + catCount(c) + '/' + c.words.length + '</small></button>';
+    }).join('');
+    var cat = WP.CATEGORIES.filter(function (c) { return c.id === tab; })[0] || WP.CATEGORIES[0];
+    var pics = cat.words.filter(function (w) { return WP.pics.has(w); }), texts = cat.words.filter(function (w) { return !WP.pics.has(w); });
+    var o = pics.map(function (w) {
       var seen = count(w) > 0;
       return '<button type="button" class="bk' + (seen ? ' seen' : '') + '" data-w="' + w + '"><span class="bkimg"><img src="' + WP.pics.url(w) + '" alt="' + (seen ? w : '') + '" class="' + (seen ? '' : 'sil') + '" style="transform:' + WP.pics.transformOf(w) + '"></span><span class="bkname">' + (seen ? wordHtml(w) : '？？？') + '</span></button>';
     }).join('');
-    $('#bookList').innerHTML = o + (TEXTS.length ? '<h3 class="bksec">さいしょのことば</h3><div class="chips">' + TEXTS.map(function (w) {
+    $('#bookList').innerHTML = o + (texts.length ? (pics.length ? '<h3 class="bksec">えを まっている ことば</h3>' : '') + '<div class="chips">' + texts.map(function (w) {
       var seen = count(w) > 0; return '<span class="chip' + (seen ? ' seen' : '') + '">' + (seen ? wordHtml(w) : '？？') + '</span>';
     }).join('') + '</div>' : '');
+    $('#bookList').scrollTop = 0;
   }
   function detail(w) {
     $('#bdImg').src = WP.pics.url(w); $('#bdImg').alt = w; $('#bdImg').style.transform = WP.pics.transformOf(w);
@@ -57,6 +64,10 @@
     var b = e.target.closest && e.target.closest('.bk'); if (!b) return;
     var w = b.getAttribute('data-w');
     if (count(w) > 0) { WP.audio.unlock(); WP.audio.star(1); detail(w); }
+  });
+  $('#bookTabs').addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('.tab'); if (!t) return;
+    tab = t.getAttribute('data-c'); render();
   });
   $('#bookDetail').addEventListener('click', function () { $('#bookDetail').hidden = true; });
 

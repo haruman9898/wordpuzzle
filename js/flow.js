@@ -76,7 +76,7 @@
     var words = WP.drawWords(st, lastWords);
     WP.pics.preload(words);                // 絵を先に読み込んでおく（完成した時に、すぐ出せるように）
     lastWords = words.slice();
-    run = { st: st, words: words, idx: 0, limit: st.limit, bonus: 0, elapsed: 0, running: false, last: 0, warned: false, coins: 0 };
+    run = { st: st, words: words, parts: words.reduce(function (a, w) { return a + WP.partsOf(w); }, 0), idx: 0, limit: st.limit, bonus: 0, elapsed: 0, running: false, last: 0, warned: false, coins: 0 };
     var g = gen;
     setState('intro'); showScreen(null);
     stageLabel.textContent = 'STAGE ' + st.id;
@@ -131,7 +131,7 @@
   }
 
   function showClear() {
-    var st = run.st, sec = run.elapsed / 1000, n = WP.starsFor(st, sec);
+    var st = run.st, sec = run.elapsed / 1000, n = WP.starsFor(st, sec, run.parts);
     var before = WP.progress.stars(st.id);
     WP.progress.setStars(st.id, n);
     $('#resTitle').textContent = 'STAGE ' + st.id + ' CLEAR!';

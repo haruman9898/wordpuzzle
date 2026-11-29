@@ -240,3 +240,6 @@ html.flatbg,html.flatbg body{background:var(--bg1)}
 html.flatbg .scr.opaque{background:var(--bg1)}
 #board .pinner.reskin{animation:reskin .3s ease-out}
 @keyframes reskin{0%{transform:scale(.7);opacity:.5}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
+#bookTabs{width:min(100%,360px);overflow-x:auto;flex:0 0 auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+#bookTabs .tab{flex:0 0 auto;padding:6px 12px;font-size:14px;line-height:1.2;white-space:nowrap}
+#bookTabs .tab small{display:block;font-size:11px;font-weight:700;opacity:.75}

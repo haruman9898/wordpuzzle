@@ -83,6 +83,21 @@ async function place(p, piece, slot){ await drag(p,{x:piece.x,y:piece.y},{x:slot
   ok(out.bad===0 && out.stuck===0,'invariant holds after every lock across '+words.length+' words ('+out.locks+' locks, violations '+out.bad+')');
   ok(out.oob===0,'re-skinned pieces are never outside the pool (violations '+out.oob+')');
   ok(out.ov<=3,'pieces rarely overlap after re-skinning ('+out.ov+' overlapping pairs in total)');
+  // 5b) 形が変わったパーツも、一度揺れたパーツも、あとのヒントでちゃんと揺れる（アニメーションの印が残らない）
+  await p.evaluate(()=>{ WP.cfg.RESKIN=true; WP.cfg.HINT_DELAY_SEC=3; WP.flow.freePlay(); WP.game.newWord('CAT'); }); await p.waitForTimeout(250);
+  st = await state(p);
+  const isH = st.slots.map((s,i)=>({...s,i})).filter(s=>s.type==='I');
+  await place(p, st.pieces.find(x=>x.type==='I' && x.d===isH[2].d), isH[0]);              // 形が変わるパーツを作る
+  st = await state(p);
+  const cP = st.pieces.find(x=>x.type==='C'), vS = st.slots.find(s=>s.type==='V');
+  await drag(p,{x:cP.x,y:cP.y},{x:vS.x,y:vS.y+45},{holdMs:200}); await p.waitForTimeout(700);   // C を V の枠の上で離す → 揺れる
+  const noLeft = await p.evaluate(()=>[...document.querySelectorAll('#board .pinner')].filter(e=>/wobble|reskin/.test(e.getAttribute('class'))).length);
+  ok(noLeft===0,'one-shot animation classes (wobble / reskin) are removed when they finish');
+  await p.waitForTimeout(3600); st = await state(p);
+  const hinted = st.pieces.filter(x=>x.shaking);
+  ok(hinted.length===1 && hinted[0].anim==='shake','the hinted piece really plays the shake animation ('+JSON.stringify(hinted.map(x=>[x.type,x.anim]))+')');
+  await p.evaluate(()=>{ WP.cfg.HINT_DELAY_SEC=5; });
+
   // 6) URL でも、すぐ切り替えられる（保存される）
   await p.goto(BASE+'/index.html?reskin=0'); await p.waitForTimeout(300);
   ok(await p.evaluate(()=>WP.cfg.RESKIN)===false,'?reskin=0 switches to the old behavior');

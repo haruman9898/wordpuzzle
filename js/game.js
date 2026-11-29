@@ -54,6 +54,7 @@
     perfPending.entry.perfCeleb = snapB(perfB.celeb);
     var vv = window.visualViewport ? +window.visualViewport.scale.toFixed(2) : 1, eq = (WP.shop && WP.shop.state) ? WP.shop.state().eq : {};
     var a = perfLoad(); a.push({ t: Date.now(), dev: WP.DEV ? 1 : 0, vv: vv, w: window.innerWidth, h: window.innerHeight, bg: eq.bg, pal: eq.pal, or: cfg.POOL_ORIENTATION,
+      rs: cfg.RESKIN ? 1 : 0, ms: perfPending.entry.ms, af: perfPending.entry.avgFit, mi: perfPending.entry.misses,
       lab: [cfg.FX, cfg.PIECE_FX, cfg.SLIDE, cfg.PIC_POP, cfg.BG_FLAT, cfg.REVERB, cfg.BGM, cfg.AUDIO_ON, cfg.CARD].map(function (v) { return v ? 1 : 0; }).join(''), word: perfPending.entry.word, play: perfPending.entry.perfPlay, celeb: perfPending.entry.perfCeleb });
     WP.store.set(PKEY, JSON.stringify(a.slice(-80)));
     perfPending = null; perfB.celeb = newB();
@@ -62,7 +63,7 @@
   WP.perfRecords = function () {
     function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
     function f(q) { return q ? q.avg + '/' + q.p95 + '/' + q.o33 + 'of' + q.n + ' JS' + (q.js == null ? '?' : q.js) : '-'; }
-    return perfLoad().slice(-30).map(function (x) { return hm(x.t) + ' ' + (x.dev ? 'dev ' : '通常') + ' ' + (x.word + '     ').slice(0, 5) + ' プレイ ' + f(x.play) + ' | 演出 ' + f(x.celeb) + ' | 拡大率' + (x.vv == null ? '?' : x.vv) + ' ' + (x.bg || '?') + '/' + (x.pal || '?') + '/' + (x.or || '?') + ' lab=' + (x.lab || '?'); });
+    return perfLoad().slice(-30).map(function (x) { return hm(x.t) + ' ' + (x.dev ? 'dev ' : '通常') + ' ' + (x.word + '     ').slice(0, 5) + ' プレイ ' + f(x.play) + ' | 演出 ' + f(x.celeb) + ' | 拡大率' + (x.vv == null ? '?' : x.vv) + ' ' + (x.bg || '?') + '/' + (x.pal || '?') + '/' + (x.or || '?') + ' lab=' + (x.lab || '?') + ' | reskin=' + (x.rs == null ? '?' : x.rs) + ' 単語' + (x.ms == null ? '?' : (x.ms / 1000).toFixed(1)) + '秒 はめ平均' + (x.af == null ? '?' : x.af) + 'ms ミス' + (x.mi == null ? '?' : x.mi); });
   };
   WP.perfSummary = function () {
     var a = perfLoad(), out = [];
@@ -87,6 +88,11 @@
       if (t < 1) requestAnimationFrame(f); else if (done) done();
     })(t0);
     return tk;
+  }
+  // 1回だけ動くアニメーション。終わったら、クラスを外す（残すと、後から付くヒントの揺れ `.shake` に勝ってしまう）
+  function pulse(node, cls) {
+    restartClass(node, cls);
+    node.addEventListener('animationend', function f(e) { if (e.animationName !== cls) return; node.classList.remove(cls); node.removeEventListener('animationend', f); });
   }
   function restartClass(node, cls) { node.classList.remove(cls); void node.getBoundingClientRect(); node.classList.add(cls); }
 
@@ -290,7 +296,7 @@
     var x0 = p.x, y0 = p.y; placeAfterReskin(p);
     if (p.anim) p.anim.cancel = true;
     p.anim = tween(180, function (t) { var e = easeOutBack(t); setPos(p, x0 + (p.hx - x0) * e, y0 + (p.hy - y0) * e); });
-    restartClass(p.inner, 'reskin');
+    pulse(p.inner, 'reskin');
   }
 
   // 同じ型のパーツを別の枠に使うと、元の枠の形のパーツが、使われた枠の形のまま残る（お邪魔パーツに見えて迷う）。
@@ -401,7 +407,7 @@
     // 合わない枠: 近づいたら軽く弾かれる演出（指の下から動かしはしない。離した時に元の場所へ戻る）
     var near = nearest(x, y, function () { return true; });
     var wrongNow = !cand && near.slot && near.slot.type !== p.type && near.d < cfg.SNAP_RADIUS * 0.55;
-    if (wrongNow && !d.wrong) { restartClass(p.inner, 'wobble'); WP.audio.wrong(); }
+    if (wrongNow && !d.wrong) { pulse(p.inner, 'wobble'); WP.audio.wrong(); }
     d.wrong = wrongNow;
 
     if (cand) { setAngle(p, 0); setPos(p, cand.cx, cand.cy); } else setPos(p, x, y);
@@ -649,7 +655,7 @@
       return { word: cur && cur.text, combo: combo, busy: busy, entering: cur && cur.entering, coins: WP.fx.coinTotal(), misses: cur && cur.misses, hints: cur && cur.hints,
                W: W, H: H, s: cur && cur.s, poolBottom: cur && cur.poolBottom,
                slots: cur && cur.slots.map(function (s) { return { d: s.d, type: s.type, x: s.cx, y: s.cy, filled: s.filled, letter: s.letter }; }),
-               pieces: cur && cur.pieces.map(function (p) { return { d: p.d, decoy: !!p.decoy, type: p.type, x: p.x, y: p.y, hx: p.hx, hy: p.hy, locked: p.locked, w: p.w, h: p.h, shaking: p === hintPiece }; }) };
+               pieces: cur && cur.pieces.map(function (p) { return { d: p.d, decoy: !!p.decoy, type: p.type, x: p.x, y: p.y, hx: p.hx, hy: p.hy, locked: p.locked, w: p.w, h: p.h, shaking: p === hintPiece, anim: p.inner ? getComputedStyle(p.inner).animationName : '' }; }) };
     }
   };
 

@@ -24,6 +24,8 @@ async function completeWord(p){ let n=0; while(n++<30){ const st=await state(p);
   const sum = await p.evaluate(()=>WP.perfSummary());
   ok(sum.length===2 && /通常の URL（1語）/.test(sum[0]) && /dev=1 の URL（1語）/.test(sum[1]),'summary separates normal-URL and dev-URL words ('+sum.join(' || ')+')');
   const log = await p.evaluate(()=>WP.logText());
+  const lastRec = await p.evaluate(()=>({line:WP.perfRecords().slice(-1)[0], rec:JSON.parse(localStorage.getItem('wp.perf.v1')).slice(-1)[0]}));
+  ok(/reskin=[01]/.test(lastRec.line) && /はめ平均/.test(lastRec.line) && lastRec.rec.af>=0 && lastRec.rec.mi>=0,'each saved record carries RESKIN, word time, average fit and misses, so one log can compare both modes');
   ok(/計測（端末に保存/.test(log) && /描画 平均/.test(log),'the copied log contains the saved measurements and per-word frame times');
   console.log('errors',errs); await b.close();
 })();

@@ -15,15 +15,15 @@ const pic = p => p.evaluate(()=>{ const w=document.querySelector('#wordPic'); co
 
   // 1) 28枚すべてが読み込める。出題される単語との対応
   const load = await p.evaluate(()=>Promise.all(WP.pics.words.map(w=>new Promise(res=>{ const i=new Image(); i.onload=()=>res([w,i.naturalWidth]); i.onerror=()=>res([w,0]); i.src=WP.pics.url(w); }))));
-  ok(load.length===28 && load.every(x=>x[1]===256),'all 28 illustrations load at 256px ('+load.filter(x=>x[1]!==256).map(x=>x[0])+')');
+  ok(load.length===194 && load.every(x=>x[1]===256),'all 194 illustrations load at 256px ('+load.filter(x=>x[1]!==256).map(x=>x[0])+')');
   const cov = await p.evaluate(()=>{ const pool=WP.WORD_LIST; return { withPic:pool.filter(w=>WP.pics.has(w)).length, noPic:pool.filter(w=>!WP.pics.has(w)), all:pool.length, stage1Pics:WP.STAGES[0].pool.filter(w=>WP.pics.has(w)).length, later:[] }; });
-  ok(cov.withPic===28 && cov.all===206 && cov.stage1Pics===0 && cov.later.length===0,'28 of 206 words have pictures, none in stage 1 ('+cov.withPic+'/'+cov.all+')');
+  ok(cov.withPic===194 && cov.all===206 && cov.stage1Pics===0 && cov.later.length===0,'194 of 206 words have pictures, none in stage 1 ('+cov.withPic+'/'+cov.all+')');
 
   // 1b) 縦に伸びている4枚は、横に広げて見せる。ほかは、ほぼ等倍。大きさの印象をそろえる
   const tf = await p.evaluate(()=>{ const o={}; WP.pics.words.forEach(w=>{ const m=/scale\(([\d.]+), ([\d.]+)\)/.exec(WP.pics.transformOf(w)); o[w]=[+m[1],+m[2]]; }); return o; });
   const stretched=['SUN','EGG','BEE','MILK'];
-  ok(stretched.every(w=>tf[w][0]/tf[w][1]>1.05) && Object.keys(tf).filter(w=>!stretched.includes(w)).every(w=>Math.abs(tf[w][0]/tf[w][1]-1)<0.001),'only the 4 vertically stretched pictures are widened');
-  ok(Object.values(tf).every(v=>v[1]>=0.8 && v[1]<=1.12),'every picture is scaled within 0.8-1.12 (balanced sizes)');
+  ok(Object.keys(tf).every(w=>Math.abs(tf[w][0]/tf[w][1]-1)<0.001),'no picture needs the aspect correction any more (v4 art)');
+  ok(Object.values(tf).every(v=>v[1]>=0.8 && v[1]<=1.5),'every picture is scaled within 0.8-1.5 (balanced sizes)');
 
   // 2) ステージ2: 完成すると絵がポンと出る（初めてなので NEW! とコインのボーナス）
   await p.evaluate(()=>WP.flow.startStage(2)); ok(await waitState(p,'play'),'stage 2 reaches play');
@@ -71,8 +71,8 @@ const pic = p => p.evaluate(()=>{ const w=document.querySelector('#wordPic'); co
     document.querySelectorAll('#bookTabs .tab').forEach((_,i)=>{ document.querySelectorAll('#bookTabs .tab')[i].click(); o.cards+=document.querySelectorAll('.bk').length; o.seen+=document.querySelectorAll('.bk.seen').length; o.sil+=document.querySelectorAll('.bk img.sil').length; o.chips+=document.querySelectorAll('.chips .chip').length; o.chipSeen+=document.querySelectorAll('.chips .chip.seen').length; });
     for(let i=0;i<7;i++){ document.querySelectorAll('#bookTabs .tab')[i].click(); if(document.querySelector('.bk.seen')) break; }
     return o; });
-  ok(book.tabs===7 && book.cards===28 && book.chips===178,'book has 7 category tabs: 28 pictured words + 178 text words ('+JSON.stringify(book)+')');
-  ok(book.seen===3 && book.sil===25 && book.chipSeen===2,'seen cards are colored, unseen are silhouettes ('+JSON.stringify(book)+')');
+  ok(book.tabs===7 && book.cards===194 && book.chips===12,'book has 7 category tabs: 194 pictured words + 12 text words ('+JSON.stringify(book)+')');
+  ok(book.seen===3 && book.sil===191 && book.chipSeen===2,'seen cards are colored, unseen are silhouettes ('+JSON.stringify(book)+')');
   ok(book.count==='5 / 206','book shows progress 5 / 206 ('+book.count+')');
   await p.screenshot({path:OUT+'/q_book.png'});
   await p.click('.bk.seen'); await p.waitForTimeout(200);

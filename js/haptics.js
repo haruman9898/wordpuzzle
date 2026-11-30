@@ -31,7 +31,18 @@
     document.body.appendChild(label);
   }
 
+  // アプリ（Capacitor）の中では、本物の触覚を使う（Haptics プラグイン）。ブラウザでは使わない
+  function nativeHaptics() {
+    try {
+      var C = window.Capacitor;
+      if (C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Haptics) return C.Plugins.Haptics;
+    } catch (e) { /* なければブラウザ扱い */ }
+    return null;
+  }
+  var NATIVE_STYLE = { light: 'LIGHT', medium: 'MEDIUM', strong: 'HEAVY' };
+
   function init() {
+    if (nativeHaptics()) { mode = 'native'; return; }
     if (typeof navigator.vibrate === 'function') { mode = 'vibrate'; return; }
     var ua = navigator.userAgent || '';
     var isIOS = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -61,7 +72,8 @@
     if (!WP.cfg.HAPTICS && !force) return;
     if (mode === 'ios-switch' && !WP.cfg.HAPTICS_IOS && !force) return;   // 効かない端末で、毎回クリックを送らない
     try {
-      if (mode === 'vibrate') navigator.vibrate(PATTERNS[level] || PATTERNS.light);
+      if (mode === 'native') { var nh = nativeHaptics(); if (nh) nh.impact({ style: NATIVE_STYLE[level] || 'LIGHT' }); }
+      else if (mode === 'vibrate') navigator.vibrate(PATTERNS[level] || PATTERNS.light);
       else if (mode === 'ios-switch' && label) { var n = CLICKS[level] || 1; for (var i = 0; i < n; i++) tick(); } // 同期で発火
     } catch (e) { /* 効かなくてもエラーにしない */ }
   };

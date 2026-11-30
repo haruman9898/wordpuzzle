@@ -316,6 +316,7 @@
   }
 
   function setPos(p, x, y) {
+    if (!cur) return;                       // 盤面を片づけた後に、残っていたアニメーションが呼ぶことがある
     p.x = x; p.y = y;
     p.g.setAttribute('transform', 'translate(' + (x - cur.s * p.cx) + ' ' + (y - cur.s * p.cy) + ') scale(' + cur.s + ')');
   }

@@ -243,3 +243,42 @@ html.flatbg .scr.opaque{background:var(--bg1)}
 #bookTabs{width:min(100%,360px);overflow-x:auto;flex:0 0 auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
 #bookTabs .tab{flex:0 0 auto;padding:6px 12px;font-size:14px;line-height:1.2;white-space:nowrap}
 #bookTabs .tab small{display:block;font-size:11px;font-weight:700;opacity:.75}
+
+/* ===== proto5-e: ステージ選択マップ ===== */
+.scr.mapscr{padding:0;gap:0;justify-content:flex-start;align-items:stretch;overflow:hidden;background:#a8e0ff}
+#mapHost{position:absolute;inset:0}
+#mapSvg{display:block;width:100%;height:100%;touch-action:manipulation}
+#mapTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;background:rgba(255,250,240,.94);border-bottom:3px solid #5b3b2c;z-index:2}
+#mapTop .mtl{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
+#mapTop .mtl small{font:900 12px Arial Black,Arial,sans-serif;letter-spacing:.14em;color:#c4572e}
+#mapTop .mtl b{font-size:21px;font-weight:900;color:#5b3b2c;white-space:nowrap}
+#mapTop .marrows{display:flex;gap:6px;margin-left:auto}
+#mapTop .marrows button{width:38px;height:38px;border-radius:19px;border:2.5px solid #5b3b2c;background:#fff;color:#5b3b2c;font-size:15px;font-weight:900;padding:0}
+#mapTop .marrows button:disabled{opacity:.3}
+#mapTop .coinsum{background:#fff;border:2.5px solid #5b3b2c;border-radius:19px;padding:5px 12px;color:#5b3b2c;font-size:16px;white-space:nowrap}
+#mapBottom{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:space-between;padding:0 12px calc(env(safe-area-inset-bottom) + 12px);z-index:2}
+#mapBottom .mapbtn{flex:1 1 0;font:inherit;font-size:14px;font-weight:900;color:#5b3b2c;background:#fffaf0;border:2.5px solid #5b3b2c;border-radius:20px;padding:9px 6px}
+#mapFade{position:absolute;inset:0;background:#fffaf0;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:3}
+#mapFade.on{opacity:1;pointer-events:auto}
+#mapBanner{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:42px;font-weight:900;color:#fff;-webkit-text-stroke:0;
+  text-shadow:0 3px 0 #5b3b2c,3px 0 0 #5b3b2c,-3px 0 0 #5b3b2c,0 -3px 0 #5b3b2c;pointer-events:none;opacity:0;z-index:4;letter-spacing:.04em}
+#mapBanner small{display:block;font:900 16px Arial Black,Arial,sans-serif;letter-spacing:.2em}
+#mapBanner.show{animation:mapbanner 2s ease-out forwards}
+@keyframes mapbanner{0%{opacity:0;transform:scale(.7)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+/* 地図の中の動き。transform 属性を持つ要素（ます・吹き出し・主人公の外側）には、アニメーションをかけず、内側の g にかける */
+#mapSvg .mnode{cursor:pointer}
+#mapSvg .mnode .mtop,#mapSvg .mbpop,#mapSvg .heroAnim{transform-box:fill-box;transform-origin:50% 100%}
+#mapSvg .mnode.open .mtop{animation:nodebob 1.3s ease-in-out infinite}
+#mapSvg .mnode.shake .mtop{animation:nodeshake .45s ease-in-out}
+#mapSvg .mbpop{animation:bubblepop .3s ease-out}
+#mapSvg .mbubble{cursor:pointer}
+#mapSvg .heroAnim{animation:heroidle 1.8s ease-in-out infinite}
+#mapSvg .walking .heroAnim{animation:herohop .27s ease-in-out infinite}
+#mapSvg .appear .heroAnim{animation:heroappear .38s ease-out}
+@keyframes nodebob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes nodeshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes bubblepop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
+@keyframes heroidle{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-2px) scaleY(1.02)}}
+@keyframes herohop{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@keyframes heroappear{0%{transform:scale(.2) translateY(-30px);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}

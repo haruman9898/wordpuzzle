@@ -47,19 +47,10 @@
 
   function goTitle() { stop(); setState('title'); showScreen('title'); strip.classList.remove('warn'); }
 
-  function goSelect() {
-    stop(); setState('select');
-    var o = '';
-    WP.STAGES.forEach(function (st) {
-      var ok = WP.progress.unlocked(st.id), n = WP.progress.stars(st.id);
-      o += '<button type="button" class="cardbtn" data-id="' + st.id + '"' + (ok ? '' : ' disabled') + '>' +
-           '<span class="num">' + st.id + '</span>' +
-           '<span class="info">' + st.words + 'ワード ／ ' + st.limit + '秒</span>' +
-           '<span class="stars">' + (ok ? stars(n) : '🔒') + '</span></button>';
-    });
-    $('#cards').innerHTML = o;
-    $('#selCoins').textContent = '🪙 ' + WP.fx.coinTotal();
-    showScreen('select');
+  // ステージ選択 = 地図。opts.from = 今クリアしたステージ、opts.first = 初めてのクリアか（主人公が、次のますへ歩く）
+  function goSelect(opts) {
+    stop(); setState('select'); showScreen('select');
+    WP.map.show(opts || {});
   }
 
   function goShop(from) {
@@ -78,6 +69,7 @@
     lastWords = words.slice();
     run = { st: st, words: words, parts: words.reduce(function (a, w) { return a + WP.partsOf(w); }, 0), idx: 0, limit: st.limit, bonus: 0, elapsed: 0, running: false, last: 0, warned: false, coins: 0 };
     var g = gen;
+    WP.map.setAt(id);                      // 主人公の位置（地図に戻った時の、立ち位置）
     setState('intro'); showScreen(null);
     stageLabel.textContent = 'STAGE ' + st.id;
     strip.classList.remove('free'); strip.classList.remove('warn');
@@ -143,9 +135,9 @@
       return WP.pics.has(w) ? '<img src="' + WP.pics.url(w) + '" alt="' + w + '" style="transform:' + WP.pics.transformOf(w) + '">' : '<span class="chip seen">' + w + '</span>';
     }).join('');
     var last = st.id >= WP.STAGES.length;
-    $('#btnNext').hidden = last;
+    $('#btnNext').hidden = false;
     $('#resNote').textContent = last ? 'ここまでが試作です。遊んでくれてありがとう！' : '';
-    setState('result'); showScreen('result'); run.result = { stars: n };
+    setState('result'); showScreen('result'); run.result = { stars: n, first: before === 0 };
     if (WP.audio.bgm) WP.audio.bgm(false);
     WP.audio.clear();
     var g = gen;
@@ -202,11 +194,7 @@
   on('#btnTitleShop', function () { goShop('title'); });
   on('#btnSelShop', function () { goShop('select'); });
   on('#btnShopBack', function () { if (shopFrom === 'select') goSelect(); else goTitle(); });
-  $('#cards').addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.cardbtn'); if (!b || b.disabled) return;
-    WP.audio.unlock(); startStage(Number(b.getAttribute('data-id')));
-  });
-  on('#btnNext', function () { startStage(run ? run.st.id + 1 : 1); });
+  on('#btnNext', function () { var r = run; goSelect(r ? { from: r.st.id, first: !!(r.result && r.result.first) } : {}); });
   on('#btnRetry', function () { startStage(run ? run.st.id : 1); });
   on('#btnToSelect', goSelect);
   on('#btnFailRetry', function () { startStage(run ? run.st.id : 1); });

@@ -11,7 +11,7 @@ const osc = async (p, ms) => { const a = await p.evaluate(()=>window.__osc); awa
   await p.goto(BASE+'/index.html'); await p.waitForTimeout(400);
   await p.click('#btnPlay'); await p.waitForTimeout(100);                       // ボタンの操作で、音を起動する
   await p.evaluate(()=>WP.audio.unlock());
-  await p.click('.cardbtn[data-id="2"]'); ok(await waitState(p,'play'),'stage 2 starts');
+  await p.evaluate(()=>WP.map.start(2)); ok(await waitState(p,'play'),'stage 2 starts');
   await p.waitForTimeout(500);
   const n0 = await osc(p, 2000);
   ok(n0>=3,'with everything on, the BGM keeps creating oscillators ('+n0+' in 2s)');

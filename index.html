@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f4ef">
 <title>文字パズル 試作</title>
-<link rel="stylesheet" href="style.css?v=proto5-b">
+<link rel="stylesheet" href="style.css?v=proto5-f">
 </head>
 <body>
 <div id="app">
@@ -50,14 +50,19 @@
     <p id="ver" class="ver"></p>
   </section>
 
-  <section id="scrSelect" class="scr opaque" hidden>
-    <h2 class="ttl">ステージをえらぶ</h2>
-    <div id="cards" class="scrollable"></div>
-    <div class="row2"><button id="btnSelShop" class="ghost" type="button">🎨 きせかえ</button><button id="btnSelBook" class="ghost" type="button">📖 ずかん</button></div>
-    <div class="selfoot">
-      <button id="btnSelBack" class="ghost" type="button">← もどる</button>
+  <section id="scrSelect" class="scr opaque mapscr" hidden>
+    <div id="mapHost"></div>
+    <div id="mapTop">
+      <div class="mtl"><small id="mapAreaNo">AREA 1</small><b id="mapAreaName"></b></div>
+      <div class="marrows"><button id="mapPrev" type="button" aria-label="前のエリア">◀</button><button id="mapNext" type="button" aria-label="次のエリア">▶</button></div>
       <span id="selCoins" class="coinsum"></span>
     </div>
+    <div id="mapBottom">
+      <button id="btnSelBack" class="mapbtn" type="button">← もどる</button>
+      <button id="btnSelShop" class="mapbtn" type="button">🎨 きせかえ</button>
+      <button id="btnSelBook" class="mapbtn" type="button">📖 ずかん</button>
+    </div>
+    <div id="mapFade"></div><div id="mapBanner"></div>
   </section>
 
   <section id="scrShop" class="scr opaque" hidden>
@@ -88,9 +93,9 @@
       <p id="resCoins"></p>
       <p id="resNote" class="note"></p>
       <div class="col">
-        <button id="btnNext" class="big" type="button">次のステージ</button>
+        <button id="btnNext" class="big" type="button">マップへ</button>
         <button id="btnRetry" class="mid" type="button">もう一回</button>
-        <button id="btnToSelect" class="ghost" type="button">ステージ選択</button>
+        <button id="btnToSelect" class="ghost" type="button" hidden>ステージ選択</button>
       </div>
     </div>
   </section>
@@ -101,7 +106,7 @@
       <p class="note">おしい！もう一度やってみよう</p>
       <div class="col">
         <button id="btnFailRetry" class="big" type="button">もう一回</button>
-        <button id="btnFailSelect" class="ghost" type="button">ステージ選択</button>
+        <button id="btnFailSelect" class="ghost" type="button">マップへ</button>
       </div>
     </div>
   </section>
@@ -121,19 +126,21 @@
 <section id="dev" hidden></section>
 <div id="rotate"><p>縦向きにしてください</p></div>
 
-<script>window.WP={BUILD:'proto5-b'};</script>
-<script src="js/config.js?v=proto5-b"></script>
-<script src="js/letters.js?v=proto5-b"></script>
-<script src="js/words.js?v=proto5-b"></script>
-<script src="js/stages.js?v=proto5-b"></script>
-<script src="js/audio.js?v=proto5-b"></script>
-<script src="js/haptics.js?v=proto5-b"></script>
-<script src="js/fx.js?v=proto5-b"></script>
-<script src="js/shop.js?v=proto5-b"></script>
-<script src="js/pics.js?v=proto5-b"></script>
-<script src="js/book.js?v=proto5-b"></script>
-<script src="js/game.js?v=proto5-b"></script>
-<script src="js/flow.js?v=proto5-b"></script>
-<script src="js/dev.js?v=proto5-b"></script>
+<script>window.WP={BUILD:'proto5-f'};</script>
+<script src="js/config.js?v=proto5-f"></script>
+<script src="js/letters.js?v=proto5-f"></script>
+<script src="js/words.js?v=proto5-f"></script>
+<script src="js/stages.js?v=proto5-f"></script>
+<script src="js/audio.js?v=proto5-f"></script>
+<script src="js/haptics.js?v=proto5-f"></script>
+<script src="js/fx.js?v=proto5-f"></script>
+<script src="js/shop.js?v=proto5-f"></script>
+<script src="js/pics.js?v=proto5-f"></script>
+<script src="js/book.js?v=proto5-f"></script>
+<script src="js/game.js?v=proto5-f"></script>
+<script src="js/mapart.js?v=proto5-f"></script>
+<script src="js/map.js?v=proto5-f"></script>
+<script src="js/flow.js?v=proto5-f"></script>
+<script src="js/dev.js?v=proto5-f"></script>
 </body>
 </html>

@@ -15,12 +15,12 @@ async function completeWord(p){ let n=0; while(n++<14){ const st=await state(p);
   await p.screenshot({path:OUT+'/s_title.png'});
   await p.click('#btnPlay'); await p.waitForTimeout(150);
   ok(await p.evaluate(()=>WP.flow.state())==='select','select screen after Play');
-  const dis = await p.evaluate(()=>[...document.querySelectorAll('.cardbtn')].map(b=>b.disabled));
+  const dis = await p.evaluate(()=>WP.map.nodes().map(n=>n.state==='locked'));
   ok(dis[0]===false && dis[1]===true && dis[2]===true,'only stage 1 unlocked at first ('+dis+')');
   await p.screenshot({path:OUT+'/s_select.png'});
 
   // 2) ステージ1 開始 → タイマー
-  await p.click('.cardbtn[data-id="1"]');
+  await p.evaluate(()=>WP.map.start(1));
   await p.waitForTimeout(300); await p.screenshot({path:OUT+'/s_intro.png'});
   ok(await waitPlay(p),'reaches play state after intro + fly-in');
   let f1 = await flow(p); await p.waitForTimeout(1000); let f2 = await flow(p);
@@ -52,12 +52,12 @@ async function completeWord(p){ let n=0; while(n++<14){ const st=await state(p);
   ok(await p.evaluate(()=>WP.progress.stars(1))===3,'progress saved (stage 1 = 3 stars)');
   ok(await p.evaluate(()=>WP.progress.unlocked(2)),'stage 2 unlocked');
   await p.reload(); await p.waitForTimeout(400); await p.click('#btnPlay'); await p.waitForTimeout(150);
-  const dis2 = await p.evaluate(()=>[...document.querySelectorAll('.cardbtn')].map(b=>b.disabled));
+  const dis2 = await p.evaluate(()=>WP.map.nodes().map(n=>n.state==='locked'));
   ok(dis2[1]===false,'progress survives reload (stage 2 open)');
   await p.screenshot({path:OUT+'/s_select2.png'});
 
   // 5) 時間切れ → 失敗 → リトライ（新しい単語）
-  await p.click('.cardbtn[data-id="1"]'); await waitPlay(p);
+  await p.evaluate(()=>WP.map.start(1)); await waitPlay(p);
   const w1 = (await flow(p)).words.slice();
   await p.evaluate(()=>WP.flow.setTimeLeft(8)); await p.waitForTimeout(400);
   ok(await p.evaluate(()=>document.querySelector('#strip').classList.contains('warn')),'timer turns red at <=10s');

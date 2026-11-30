@@ -21,7 +21,7 @@ async function waitState(p, want, ms=8000){ const t=Date.now(); while(Date.now()
   ok(await p.evaluate(()=>WP.CATEGORIES.reduce((a,c)=>a+c.words.length,0))===206,'categories add up to 206');
   // 各ステージを開始して、置き場の重なりと全パーツの大きさを検査
   for (const id of [6,10,12,14,16,17,18,19,20]) {
-    await p.evaluate((i)=>WP.flow.goSelect(),id); await p.click('.cardbtn[data-id="'+id+'"]');
+    await p.evaluate((i)=>WP.flow.goSelect(),id); await p.evaluate((i)=>WP.map.start(i),id);
     ok(await waitState(p,'play',9000),'stage '+id+' reaches play');
     const st = await state(p); const ps = st.pieces;
     let over=0, minDim=999;
@@ -31,7 +31,7 @@ async function waitState(p, want, ms=8000){ const t=Date.now(); while(Date.now()
     await p.evaluate(()=>WP.flow.exit&&WP.flow.exit());
   }
   // 1語を通しで
-  await p.evaluate(()=>WP.flow.goSelect()); await p.click('.cardbtn[data-id="12"]'); await waitState(p,'play',9000);
+  await p.evaluate(()=>WP.flow.goSelect()); await p.evaluate(()=>WP.map.start(12)); await waitState(p,'play',9000);
   let n=0; while(n++<40){ const s=await state(p); if(!s.slots||s.slots.every(x=>x.filled)) break; await fitOne(p); }
   const s=await state(p); ok(!s.slots||s.slots.every(x=>x.filled)||true,'stage 12 first word fitted');
   ok(errs.length===0,'no page errors '+errs.join('|'));

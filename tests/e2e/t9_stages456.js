@@ -20,15 +20,15 @@ async function completeWord(p){ let n=0; while(n++<24){ const st=await state(p);
 
   // 2) 解放: ステージ4は、3をクリアするまで閉じている
   await p.evaluate(()=>{ WP.progress.clear(); WP.progress.setStars(1,3); WP.progress.setStars(2,3); WP.flow.goSelect(); });
-  let dis = await p.evaluate(()=>[...document.querySelectorAll('.cardbtn')].map(b=>b.disabled||b.classList.contains('locked')));
-  ok(dis.length===20 && dis[2]===false && dis[3]===true,'20 cards; stage 4 locked until stage 3 is cleared ('+dis+')');
+  let dis = await p.evaluate(()=>WP.map.nodes().map(n=>n.state==='locked'));
+  ok(dis.length===5 && await p.evaluate(()=>WP.map.areas())===4 && dis[2]===false && dis[3]===true,'map: 5 nodes per area, 4 areas; stage 4 locked until stage 3 is cleared ('+dis+')');
   await p.screenshot({path:OUT+'/n_select6.png'});
   await p.evaluate(()=>{ WP.progress.setStars(3,3); WP.flow.goSelect(); });
-  dis = await p.evaluate(()=>[...document.querySelectorAll('.cardbtn')].map(b=>b.disabled));
+  dis = await p.evaluate(()=>WP.map.nodes().map(n=>n.state==='locked'));
   ok(dis[3]===false && dis[4]===true,'clearing stage 3 opens stage 4');
 
   // 3) ステージ4を始める: お邪魔パーツが2つ、そのワードに使わない型
-  await p.click('.cardbtn[data-id="4"]');
+  await p.evaluate(()=>WP.map.start(4));
   ok(await waitState(p,'play'),'stage 4 reaches play');
   let st = await state(p);
   const decoys = st.pieces.filter(x=>x.decoy), real = st.pieces.filter(x=>!x.decoy);

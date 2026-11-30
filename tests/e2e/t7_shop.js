@@ -75,14 +75,14 @@ const actText = p => p.evaluate(()=>({t:document.querySelector('#btnShopAct').te
   await p.screenshot({path:OUT+'/h5_night_select.png'});
   await p.click('#btnSelShop'); await p.click('#btnShopBack'); await p.waitForTimeout(150);
   ok(await p.evaluate(()=>WP.flow.state())==='select','shop opened from select returns to select');
-  await p.click('.cardbtn[data-id="1"]'); await p.waitForTimeout(2300);
+  await p.evaluate(()=>WP.map.start(1)); await p.waitForTimeout(2300);
   await fitOne(p); await fitOne(p); await p.waitForTimeout(200);
   await p.screenshot({path:OUT+'/h6_night_play.png'});
   // 夕焼けで遊ぶ画面も
   await p.evaluate(()=>{ WP.flow.goTitle(); });
   await p.click('#btnTitleShop'); await p.click('.shopitem[data-id="sky"]'); await p.click('#btnShopAct');
   await p.evaluate(()=>{ WP.fx.addCoins(100); }); await p.click('#tabBg'); await p.click('.shopitem[data-id="sunset"]'); await p.click('#btnShopAct');
-  await p.click('#btnShopBack'); await p.click('#btnPlay'); await p.click('.cardbtn[data-id="1"]'); await p.waitForTimeout(2300);
+  await p.click('#btnShopBack'); await p.click('#btnPlay'); await p.evaluate(()=>WP.map.start(1)); await p.waitForTimeout(2300);
   await fitOne(p); await p.waitForTimeout(150);
   await p.screenshot({path:OUT+'/h7_sunset_play.png'});
   console.log('errors',errs); await b.close();

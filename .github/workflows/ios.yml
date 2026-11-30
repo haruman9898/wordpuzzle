@@ -1,0 +1,30 @@
+name: iOS build check
+
+# 手動で実行する（Actions タブ → iOS build check → Run workflow）。
+# Mac がなくても、iOS アプリとして組めるか（コンパイルが通るか）を、クラウドの Mac で確かめる。
+# 署名なし・シミュレータ向け。TestFlight への送信は、Apple Developer に登録してから足す。
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run ios:add
+      - name: 縦向き固定（iPhone）
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" $P || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" $P
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $P
+      - run: npx cap sync ios
+      - name: Build for simulator (no signing)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -30

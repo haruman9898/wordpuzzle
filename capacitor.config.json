@@ -1,0 +1,6 @@
+{
+  "appId": "com.example.wordpuzzle",
+  "appName": "もじパズル",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#f6f4ef" }
+}

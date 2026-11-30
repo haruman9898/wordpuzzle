@@ -192,6 +192,11 @@
       var m = Math.pow(1.26, k - 1);
       tone({ f: 880 * m, dur: 0.24, type: 'sine', vol: 0.4 }); tone({ f: 1760 * m, dur: 0.18, type: 'sine', vol: 0.15, delay: 0.04, rev: 0.6 });
     },
+    // 地図: 足音 / ますに着いた / ゲートをくぐる / 新しいエリア
+    step: function () { tone({ f: 190 + Math.random() * 40, f2: 150, dur: 0.05, type: 'triangle', vol: 0.12, rev: 0 }); click({ f: 1400, dur: 0.018, vol: 0.08 }); },
+    arrive: function () { tone({ f: 784, dur: 0.12, type: 'sine', vol: 0.3 }); tone({ f: 1175, dur: 0.18, type: 'sine', vol: 0.28, delay: 0.07, rev: 0.45 }); },
+    gate: function () { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone({ f: f, dur: 0.22, type: 'triangle', vol: 0.3, delay: i * 0.1 }); }); },
+    area: function () { [659.25, 783.99, 987.77, 1318.5].forEach(function (f, i) { tone({ f: f, dur: 0.4, type: 'sine', vol: 0.26, delay: i * 0.12, attack: 0.02, rev: 0.55 }); }); sparkle(4, 0.3, 0.06); },
     coinLand: function () { tone({ f: 1760, f2: 1500, dur: 0.07, type: 'sine', vol: 0.18, rev: 0.2 }); },
     coin: function () {
       var r = 1 + (Math.random() - 0.5) * 0.08;

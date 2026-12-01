@@ -35,6 +35,11 @@
 - 開発ブランチは `claude/funny-franklin-znsfm4`。PR は、ユーザーから依頼があった時だけ作る。
 - 公開は GitHub Pages。Settings → Pages → Source を「GitHub Actions」にする設定は、ユーザーがリポジトリ側で一度行う。
 
+## 立体マップ（試作。`map3d/`）
+- ゲーム本体は、クラシックな `<script>`・ビルドなしのまま。立体マップだけ、`map3d/index.html`（別ページ）で、ES モジュール + import map を使う（three.js と papercraft を使うため）。
+- `vendor/` — three.js（0.187.0）と papercraft（コミット `30e9aaf`）を、無加工で置いてある。**CDN は使わない**。出どころ・checksum・取り込んだ範囲は `vendor/VENDOR.md`。変えたら、ディレクトリ名の版を改める。`npx skills add` は使わない。
+- `assets/map/area1/` — Muse のマップ用カード絵（エリア1。WebP）と、地面の絵から取り出した道の中心線 `path.json`。
+
 ## アプリ化（Capacitor）
 - `package.json` / `capacitor.config.json` / `tools/build_www.sh`（サイト用ファイルを `www/` に集める）/ `.github/workflows/ios.yml`（手動実行。クラウドの Mac で、署名なしのビルドが通るか確かめる）。`ios/` と `www/` は、コミットしない（CI で作る）。
 - アプリの中では、振動に Capacitor の Haptics を使う（`js/haptics.js` の `native` 方式）。ブラウザ版は、変わらない。

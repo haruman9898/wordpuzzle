@@ -13,6 +13,12 @@
   #hud small { font-weight: 400; font-size: 12px; opacity: .8; display: block; }
   #diag { position: fixed; left: 8px; bottom: calc(env(safe-area-inset-bottom) + 10px); font: 11px ui-monospace, Menlo, monospace; color: #3a2a1c; background: rgba(255,255,255,.7); padding: 3px 6px; border-radius: 6px; z-index: 5; white-space: pre; }
   #hint { display: none; }
+  #bub { position: fixed; transform: translate(-50%, -100%); background: #fff; border: 3px solid #5b3b2c; border-radius: 18px; padding: 6px 14px 8px; text-align: center; font: 900 15px/1.25 -apple-system, "Hiragino Sans", sans-serif; color: #5b3b2c; z-index: 4; cursor: pointer; box-shadow: 0 3px 0 rgba(91,59,44,.25); animation: bubpop .3s ease-out; }
+  #bub[hidden] { display: none; }
+  #bub b { display: block; font: 900 15px Arial Black, Arial, sans-serif; }
+  #bub span { color: #e4572e; }
+  #bub::after { content: ''; position: absolute; left: 50%; bottom: -11px; width: 14px; height: 14px; background: #fff; border-right: 3px solid #5b3b2c; border-bottom: 3px solid #5b3b2c; transform: translateX(-50%) rotate(45deg); }
+  @keyframes bubpop { 0% { opacity: 0; margin-top: 8px; } 100% { opacity: 1; margin-top: 0; } }
 </style>
 <!-- 試作ページ。ゲーム本体とは別（/map3d/ で開く）。three.js と papercraft は、特定の版を vendor/ に置いてある（CDN は使わない） -->
 <script type="importmap">{ "imports": { "three": "../vendor/three-0.187.0/three.module.js", "papercraft/": "../vendor/papercraft-30e9aaf/" } }</script>
@@ -21,6 +27,11 @@
 <div id="hint"></div>
 <div id="hud"><div><b>立体マップ 試作</b><small>エリア1 もじのまち（Muse の絵）</small></div><div id="stg">ステージ 1</div></div>
 <div id="diag"></div>
-<script type="module" src="./scene.js"></script>
+<div id="bub" hidden><b>STAGE 1</b><span>▶ あそぶ</span></div>
+<script type="module">
+  // 版（?v=）を付けて読み込む（iPhone のキャッシュ対策）。読み込みに失敗したら、本体に知らせる（本体は、今までのマップのまま）
+  const v = new URLSearchParams(location.search).get('v');
+  import('./scene.js' + (v ? '?v=' + encodeURIComponent(v) : '')).catch((e) => { console.error(e); if (parent !== window) parent.postMessage({ wp: 'map3d', evt: 'error' }, location.origin); });
+</script>
 </body>
 </html>

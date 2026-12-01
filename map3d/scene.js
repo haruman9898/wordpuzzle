@@ -55,13 +55,35 @@ const gPlane = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), paperMate
 gPlane.rotation.x = -Math.PI / 2; gPlane.position.set(0, 0.012, 0); gPlane.receiveShadow = true; H.scene.add(gPlane);
 
 // ---- 飾り ----
+// 背の高い飾りが、ますや星の手前（カメラ側）に立つと、その後ろの道を広く隠す（背の高さ ÷ tan(角度) だけ）。
+// 置く前に、「飾りの後ろの隠れる範囲」が、ます（1〜4）か星の札に掛かるかを調べ、掛かるなら、横へずらす → それでも掛かるなら、背の低い飾りに替える。
+const NODE_PTS = NODE_S.slice(0, 4).map((s) => at(s));
+const hideDepth = (h) => h / Math.tan(PITCH * Math.PI / 180) + 0.5;
+const blocksNode = (cx, cz, w, h) => NODE_PTS.some((q) => Math.abs(q.x - cx) < w / 2 + 2.4 && cz > q.z - 0.6 && cz < q.z + 2.85 + hideDepth(h));   // 隠れる範囲は、飾りの後ろ（z が小さい側）へ hideDepth。ますから星の札の手前までを守る
+const LOW = [['hedge', 1.4], ['flowers', 1.0], ['tulips', 1.0], ['bush', 1.8]];
+const placeLog = [];                                       // どの飾りを、ずらした／替えたか（?diag=1 で数を出す）
 const pieces = [];                                         // { h, s }（s = 道の上のどのあたりに立っているか）
 function piece(name, height, s, side, off = 0, extra = {}) {
   const p = at(s), len = Math.hypot(p.dx, p.dz) || 1, nx = -p.dz / len, nz = p.dx / len;            // 道に直角の向き
-  const d = side * (roadHalf + 0.6 + off) ;
-  const img = IMG[name], card = imageCard(img, { height, paper: H.paper, rim: 0.0, ...extra });
-  const h = H.popup(null, null, { node: card, x: p.x + nx * d, z: p.z + nz * d, height });
-  pieces.push({ h, s, open: false });
+  const spot = (sd, o) => { const d = sd * (roadHalf + 0.6 + o); return { x: p.x + nx * d, z: p.z + nz * d }; };
+  const widthOf = (nm, h) => h * IMG[nm].naturalWidth / IMG[nm].naturalHeight;
+  let use = name, hh = height, pos = spot(side, off), moved = 0;
+  if (!extra.free && blocksNode(pos.x, pos.z, widthOf(name, height), height)) {
+    let found = null;
+    for (const sd of [side, -side]) for (let k = 1; k <= 6 && !found; k++) {
+      const c = spot(sd, off + k * 1.4);
+      if (Math.abs(c.x) <= GX - 1.2 && !blocksNode(c.x, c.z, widthOf(name, height), height)) found = { c, k };
+    }
+    if (found) { pos = found.c; moved = found.k; }
+    else {                                                  // ずらしても隠す: 背の低い飾りに替える
+      for (const [nm, h] of LOW) { if (!blocksNode(pos.x, pos.z, widthOf(nm, h), h)) { use = nm; hh = h; moved = -1; break; } }
+      if (moved === 0) { use = 'hedge'; hh = 1.4; moved = -1; }
+    }
+    placeLog.push({ name, moved, use });
+  }
+  const img = IMG[use], card = imageCard(img, { height: hh, paper: H.paper, rim: 0.0, ...extra });
+  const h = H.popup(null, null, { node: card, x: pos.x, z: pos.z, height: hh });
+  pieces.push({ h, s, open: false, free: !!extra.free, w: widthOf(use, hh), hgt: hh, x: pos.x, z: pos.z });
   return h;
 }
 const LAYOUT = [
@@ -78,7 +100,7 @@ for (const [n, hh, s, side, off] of LAYOUT) piece(n, hh, sOf(s), side, off);
 const gp = at(NODE_S[4] + 2.1 / TOTAL);
 { const card = imageCard(IMG['gate-area1'], { height: 8.2, paper: H.paper }); const h = H.popup(null, null, { node: card, x: gp.x, z: gp.z, height: 8.2 }); pieces.push({ h, s: NODE_S[4] - 1.4 / TOTAL, open: false }); }
 // スタートの旗
-piece('flag-start', 3.6, sOf(0.0), -1, 0.4);
+piece('flag-start', 3.6, sOf(0.0), -1, 0.4, { free: true });
 
 // ---- ます（紙の円盤。地面に寝かせる）と番号・星。進み具合は、ゲーム本体の保存（wp.progress.v1）から読む ----
 const store = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -90,13 +112,22 @@ const nodeState = (id) => (!unlocked(id) ? 'locked' : stars(id) > 0 ? 'done' : '
 const texOf = (img) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 function flat(img, w, x, z, y, name) {                      // 地面に寝かせた、切り抜きの紙
   const m = paperMaterial({ map: texOf(img), normalMap: H.paper.normalMap.clone(), normalScale: 0.6 }); m.alphaTest = 0.4; m.transparent = false;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w * img.naturalHeight / img.naturalWidth), m);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width)), m);
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = name || ''; H.scene.add(mesh); return mesh;
 }
+function starPlate() {                                     // 星の下に敷く、クリーム色の紙の札（星が、地面の色に埋もれないように）
+  const c = document.createElement('canvas'); c.width = 384; c.height = 160; const g = c.getContext('2d');
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  rr(10, 14, 364, 134, 44); g.fillStyle = 'rgba(120,80,50,.28)'; g.fill();               // 下の紙（影）
+  rr(8, 8, 368, 134, 44); g.fillStyle = '#fff3d6'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#a9794f'; g.stroke();
+  rr(22, 22, 340, 106, 32); g.lineWidth = 3; g.strokeStyle = 'rgba(169,121,79,.45)'; g.stroke();
+  return c;
+}
+const PLATE = starPlate();
 function label(text, x, z, y, size) {                       // 番号（円盤の上に置く）
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  g.font = '900 86px "Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 12; g.strokeStyle = '#fff8e8'; g.strokeText(text, 64, 70); g.fillStyle = '#5b3b2c'; g.fillText(text, 64, 70);
+  g.font = '900 100px "Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 14; g.strokeStyle = '#fff8e8'; g.strokeText(text, 64, 72); g.fillStyle = '#5b3b2c'; g.fillText(text, 64, 72);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); H.scene.add(mesh); return mesh;
@@ -105,8 +136,11 @@ const nodes = [];                                           // { id, mesh }
 for (let i = 0; i < 4; i++) {                               // ます1〜4（5 は、ゲート）
   const id = i + 1, st = nodeState(id), p = at(NODE_S[i]);
   const mesh = flat(IMG['node-' + st], 2.5, p.x, p.z, 0.05, 'node' + id); mesh.userData.id = id; nodes.push({ id, mesh });
-  if (st !== 'locked') label(String(id), p.x, p.z + 0.1, 0.07, 1.2);
-  if (st === 'done') for (let k = 0; k < 3; k++) flat(IMG[k < stars(id) ? 'star-on' : 'star-off'], 0.85, p.x + (k - 1) * 0.95, p.z + 1.95, 0.06);
+  if (st !== 'locked') label(String(id), p.x, p.z + 0.1, 0.07, 1.6);
+  if (st === 'done') {
+    flat(PLATE, 3.7, p.x, p.z + 2.05, 0.055);
+    for (let k = 0; k < 3; k++) flat(IMG[k < stars(id) ? 'star-on' : 'star-off'], 1.15, p.x + (k - 1) * 1.15, p.z + 2.05, 0.09);
+  }
 }
 
 // ---- 主人公（カード4枚を重ねておき、1枚だけ見せる）。歩く間は横向き（左右反転）、止まったら正面 ----
@@ -190,9 +224,6 @@ function go(n) {
   if (n <= 4 && !unlocked(n)) return false;                // 鍵のますへは、行けない
   state.stage = n; state.goal = NODE_S[n - 1]; state.stageShown = -1; return true;
 }
-document.getElementById('bGo').addEventListener('click', () => go(state.stage + 1));
-document.getElementById('bBack').addEventListener('click', () => go(state.stage - 1));
-document.getElementById('bFold').addEventListener('click', () => { state.folded = !state.folded; });
 // ますをタップ → そこまで歩く
 {
   const ray = new THREE.Raycaster(), v = new THREE.Vector2(); let down = null;
@@ -214,10 +245,10 @@ if (Q.has('diag')) {
   const tickDiag = (now) => {
     const dt = now - last; last = now;
     if (now - t0 > 1500) { n++; sum += dt; if (dt > 33.5) slow++; worst = Math.max(worst, dt); }   // 最初の 1.5 秒は、組み立ての時間なので数えない
-    if (n && n % 20 === 0) el.textContent = `平均 ${(sum / n).toFixed(1)}ms / 33ms超 ${(slow / n * 100).toFixed(1)}% / 最悪 ${worst.toFixed(0)}ms\n立っている ${pieces.filter(p => p.open).length}/${pieces.length} ・ ${innerWidth}x${innerHeight}@${devicePixelRatio}`;
+    if (n && n % 20 === 0) el.textContent = `平均 ${(sum / n).toFixed(1)}ms / 33ms超 ${(slow / n * 100).toFixed(1)}% / 最悪 ${worst.toFixed(0)}ms\n立っている ${pieces.filter(p => p.open).length}/${pieces.length} ・ ずらし ${placeLog.filter(l => l.moved > 0).length} 替え ${placeLog.filter(l => l.moved < 0).length}\n${innerWidth}x${innerHeight}@${devicePixelRatio}`;
     requestAnimationFrame(tickDiag);
   };
   requestAnimationFrame(tickDiag);
 }
 H.start();
-window.__map3d = { H, state, go, pieces, at, nodes, nodeState, NODE_S };
+window.__map3d = { H, state, go, pieces, at, nodes, nodeState, NODE_S, placeLog, NODE_PTS, hideDepth, blocksNode };

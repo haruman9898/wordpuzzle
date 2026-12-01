@@ -20,8 +20,13 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
   ok(Math.abs(r.s-r.n4)<0.01,'hero walks along the road to stage 4 (s='+r.s.toFixed(3)+' / node '+r.n4.toFixed(3)+')');
   ok(r.open>open0,'pieces ahead of the hero rise ('+open0+' -> '+r.open+' of '+r.n+')');
   ok(await p.evaluate(()=>window.__map3d.state.facing!==undefined && !window.__map3d.state.walking),'hero has stopped at the node');
-  await p.click('#bFold'); await p.waitForTimeout(500);
+  await p.evaluate(()=>{ window.__map3d.state.folded=true; }); await p.waitForTimeout(500);
   ok(await p.evaluate(()=>window.__map3d.pieces.filter(x=>x.open).length)===0,'folding puts every piece down');
+  // ボタンは、なくなった（ますのタップで動く）
+  ok(await p.evaluate(()=>!document.querySelector('#bar, #bGo, #bBack, #bFold')),'no bottom buttons (nodes are tapped instead)');
+  // 背の高い飾りが、ますや星の手前に立って、隠さない
+  const occ = await p.evaluate(()=>{ const m=window.__map3d; return m.pieces.filter(q=>!q.free && q.w && m.blocksNode(q.x,q.z,q.w,q.hgt)).map(q=>q.x.toFixed(1)+','+q.z.toFixed(1)); });
+  ok(occ.length===0,'no decoration hides a node or its stars ('+occ.length+' violations; moved/replaced: '+await p.evaluate(()=>window.__map3d.placeLog.length)+')');
   ok(errs.length===0,'no page errors '+errs.join('|'));
   await b.close();
 })();

@@ -11,9 +11,7 @@
   #hud { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; font: 700 15px/1.3 -apple-system, "Hiragino Sans", sans-serif;
          color: #5b3b2c; background: rgba(255,250,240,.92); border-bottom: 3px solid #5b3b2c; display: flex; justify-content: space-between; gap: 8px; z-index: 5; }
   #hud small { font-weight: 400; font-size: 12px; opacity: .8; display: block; }
-  #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); z-index: 5; }
-  #bar button { flex: 1; font: 800 15px -apple-system, "Hiragino Sans", sans-serif; color: #5b3b2c; background: #fffaf0; border: 2.5px solid #5b3b2c; border-radius: 20px; padding: 10px 4px; }
-  #diag { position: fixed; left: 8px; bottom: 70px; font: 11px ui-monospace, Menlo, monospace; color: #3a2a1c; background: rgba(255,255,255,.7); padding: 3px 6px; border-radius: 6px; z-index: 5; white-space: pre; }
+  #diag { position: fixed; left: 8px; bottom: calc(env(safe-area-inset-bottom) + 10px); font: 11px ui-monospace, Menlo, monospace; color: #3a2a1c; background: rgba(255,255,255,.7); padding: 3px 6px; border-radius: 6px; z-index: 5; white-space: pre; }
   #hint { display: none; }
 </style>
 <!-- 試作ページ。ゲーム本体とは別（/map3d/ で開く）。three.js と papercraft は、特定の版を vendor/ に置いてある（CDN は使わない） -->
@@ -22,7 +20,6 @@
 <body>
 <div id="hint"></div>
 <div id="hud"><div><b>立体マップ 試作</b><small>エリア1 もじのまち（Muse の絵）</small></div><div id="stg">ステージ 1</div></div>
-<div id="bar"><button id="bBack" type="button">◀ まえ</button><button id="bGo" type="button">▶ すすむ</button><button id="bFold" type="button">たたむ／ひろげる</button></div>
 <div id="diag"></div>
 <script type="module" src="./scene.js"></script>
 </body>

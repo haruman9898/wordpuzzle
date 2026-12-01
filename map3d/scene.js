@@ -4,6 +4,9 @@ import { createHarness } from 'papercraft/harness.js';
 import { imageCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 
 const Q = new URLSearchParams(location.search);
+const EMBED = Q.has('embed');                              // ゲーム本体の中（iframe）で動かす時（?embed=1）。本体と、メッセージでやり取りする
+const VER = Q.get('v') || '';                              // 版（iPhone のキャッシュ対策。画像・道のデータの URL に付ける）
+const post = (evt, extra = {}) => { if (window.parent !== window) window.parent.postMessage({ wp: 'map3d', evt, ...extra }, location.origin); };
 const BASE = '../assets/map/area1/';
 const GX = 12, GZ = 35.62;                                 // 地面の絵を貼る範囲（世界の座標。x: -12〜12 / z: -35.62〜35.62。絵は 1179×3500 なので、横 24 に対して縦 71.2）
 const GROUND = '#b9cfa0';                                  // 絵の外側の地面の色（絵の端の緑に合わせる）
@@ -11,8 +14,8 @@ const AHEAD_U = Number(Q.get('ahead') || 0.3) * 46;         // 主人公の、�
 const DOWN = Q.get('dir') === 'down';                     // ?dir=down: 画面の上から下へ進む（比較用。既定は、下から上）
 const PITCH = Number(Q.get('pitch') || 40), DIST = Number(Q.get('dist') || 44), LEAD_U = Number(Q.get('lead') || 0.07) * 46;   // カメラの角度・距離、主人公より先を見る量（世界の長さ）
 
-const loadImg = (name) => new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(() => res(i), () => res(i)); i.onerror = () => rej(new Error('load ' + name)); i.src = BASE + name; });
-const path = await (await fetch(BASE + 'path.json')).json();
+const loadImg = (name) => new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(() => res(i), () => res(i)); i.onerror = () => rej(new Error('load ' + name)); i.src = BASE + name + (VER ? '?v=' + VER : ''); });
+const path = await (await fetch(BASE + 'path.json' + (VER ? '?v=' + VER : ''))).json();
 const NAMES = ['ground-area1.webp', 'flag-start.webp', 'node-open.webp', 'node-done.webp', 'node-locked.webp', 'star-on.webp', 'star-off.webp', 'hero-stand.webp', 'hero-walk1.webp', 'hero-walk2.webp', 'hero-cheer.webp', 'gate-area1.webp',
   'house-a.webp', 'house-b.webp', 'house-c.webp', 'tree.webp', 'apple-tree.webp', 'pine-tree.webp', 'bush.webp', 'hedge.webp', 'flowers.webp', 'tulips.webp', 'sunflowers.webp',
   'fence.webp', 'lamp.webp', 'sign.webp', 'postbox.webp', 'bench.webp', 'well.webp', 'fountain.webp', 'brick-building.webp'];
@@ -57,7 +60,7 @@ gPlane.rotation.x = -Math.PI / 2; gPlane.position.set(0, 0.012, 0); gPlane.recei
 // ---- 飾り ----
 // 背の高い飾りが、ますや星の手前（カメラ側）に立つと、その後ろの道を広く隠す（背の高さ ÷ tan(角度) だけ）。
 // 置く前に、「飾りの後ろの隠れる範囲」が、ます（1〜4）か星の札に掛かるかを調べ、掛かるなら、横へずらす → それでも掛かるなら、背の低い飾りに替える。
-const NODE_PTS = NODE_S.slice(0, 4).map((s) => at(s));
+const NODE_PTS = NODE_S.map((s) => at(s));                  // ます1〜5（5 は、ゲートの手前）
 const hideDepth = (h) => h / Math.tan(PITCH * Math.PI / 180) + 0.5;
 const blocksNode = (cx, cz, w, h) => NODE_PTS.some((q) => Math.abs(q.x - cx) < w / 2 + 2.4 && cz > q.z - 0.6 && cz < q.z + 2.85 + hideDepth(h));   // 隠れる範囲は、飾りの後ろ（z が小さい側）へ hideDepth。ますから星の札の手前までを守る
 const LOW = [['hedge', 1.4], ['flowers', 1.0], ['tulips', 1.0], ['bush', 1.8]];
@@ -104,16 +107,19 @@ piece('flag-start', 3.6, sOf(0.0), -1, 0.4, { free: true });
 
 // ---- ます（紙の円盤。地面に寝かせる）と番号・星。進み具合は、ゲーム本体の保存（wp.progress.v1）から読む ----
 const store = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const progress = (() => { try { return JSON.parse(store('wp.progress.v1') || '{}') || {}; } catch (e) { return {}; } })();
+let progress = {};
+const readProgress = () => { try { progress = JSON.parse(store('wp.progress.v1') || '{}') || {}; } catch (e) { progress = {}; } };
+readProgress();
 const stars = (id) => Number(progress[id]) || 0;
-const unlockedAll = store('wp.unlockAll') === '1';
-const unlocked = (id) => id <= 1 || stars(id - 1) >= 1 || unlockedAll;
+const unlockedAll = () => store('wp.unlockAll') === '1';
+const unlocked = (id) => id <= 1 || stars(id - 1) >= 1 || unlockedAll();
 const nodeState = (id) => (!unlocked(id) ? 'locked' : stars(id) > 0 ? 'done' : 'open');
 const texOf = (img) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
+const nodeObjs = [];                                        // ます・番号・星・札のメッシュ（進み具合が変わったら、作り直す）
 function flat(img, w, x, z, y, name) {                      // 地面に寝かせた、切り抜きの紙
   const m = paperMaterial({ map: texOf(img), normalMap: H.paper.normalMap.clone(), normalScale: 0.6 }); m.alphaTest = 0.4; m.transparent = false;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width)), m);
-  mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = name || ''; H.scene.add(mesh); return mesh;
+  mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = name || ''; H.scene.add(mesh); nodeObjs.push(mesh); return mesh;
 }
 function starPlate() {                                     // 星の下に敷く、クリーム色の紙の札（星が、地面の色に埋もれないように）
   const c = document.createElement('canvas'); c.width = 384; c.height = 160; const g = c.getContext('2d');
@@ -130,18 +136,25 @@ function label(text, x, z, y, size) {                       // 番号（円盤�
   g.lineWidth = 14; g.strokeStyle = '#fff8e8'; g.strokeText(text, 64, 72); g.fillStyle = '#5b3b2c'; g.fillText(text, 64, 72);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
-  mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); H.scene.add(mesh); return mesh;
+  mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); H.scene.add(mesh); nodeObjs.push(mesh); return mesh;
 }
 const nodes = [];                                           // { id, mesh }
-for (let i = 0; i < 4; i++) {                               // ます1〜4（5 は、ゲート）
-  const id = i + 1, st = nodeState(id), p = at(NODE_S[i]);
-  const mesh = flat(IMG['node-' + st], 2.5, p.x, p.z, 0.05, 'node' + id); mesh.userData.id = id; nodes.push({ id, mesh });
-  if (st !== 'locked') label(String(id), p.x, p.z + 0.1, 0.07, 1.6);
-  if (st === 'done') {
-    flat(PLATE, 3.7, p.x, p.z + 2.05, 0.055);
-    for (let k = 0; k < 3; k++) flat(IMG[k < stars(id) ? 'star-on' : 'star-off'], 1.15, p.x + (k - 1) * 1.15, p.z + 2.05, 0.09);
+function clearNodes() {
+  for (const o of nodeObjs) { H.scene.remove(o); o.geometry?.dispose(); if (o.material) { o.material.map?.dispose?.(); o.material.dispose?.(); } }
+  nodeObjs.length = 0; nodes.length = 0;
+}
+function buildNodes() {
+  for (let i = 0; i < 5; i++) {                             // ます1〜5（5 は、ゲートの手前）
+    const id = i + 1, st = nodeState(id), p = at(NODE_S[i]);
+    const mesh = flat(IMG['node-' + st], 2.5, p.x, p.z, 0.05, 'node' + id); mesh.userData.id = id; nodes.push({ id, mesh });
+    if (st !== 'locked') label(String(id), p.x, p.z + 0.1, 0.07, 1.6);
+    if (st === 'done') {
+      flat(PLATE, 3.7, p.x, p.z + 2.05, 0.055);
+      for (let k = 0; k < 3; k++) flat(IMG[k < stars(id) ? 'star-on' : 'star-off'], 1.15, p.x + (k - 1) * 1.15, p.z + 2.05, 0.09);
+    }
   }
 }
+buildNodes();
 
 // ---- 主人公（カード4枚を重ねておき、1枚だけ見せる）。歩く間は横向き（左右反転）、止まったら正面 ----
 const HERO_H = 3.3;
@@ -151,11 +164,15 @@ for (const k of ['stand', 'walk1', 'walk2', 'front']) {
   const img = IMG['hero-' + k], card = imageCard(img, { height: HERO_H * (img.naturalHeight / 512), paper: H.paper });
   card.visible = false; hero.add(card); heroCards[k] = card;
 }
-const savedAt = Math.max(1, Math.min(5, Number(((() => { try { return JSON.parse(store('wp.map.v1') || '{}').at; } catch (e) { return 1; } })())) || 1));
-const startStage = savedAt <= 5 ? savedAt : 1;
-const state = { s: NODE_S[startStage - 1], goal: NODE_S[startStage - 1], stage: startStage, facing: 1, walking: false, t: 0, folded: false };
+const savedAtRaw = Number(((() => { try { return JSON.parse(store('wp.map.v1') || '{}').at; } catch (e) { return 1; } })())) || 1;
+const startStage = savedAtRaw >= 1 && savedAtRaw <= 5 ? savedAtRaw : 1;
+const state = { s: NODE_S[startStage - 1], goal: NODE_S[startStage - 1], stage: startStage, facing: 1, walking: false, t: 0, folded: false, heroOn: true, exiting: false, wasWalking: false };
 function showHero(k) { for (const n in heroCards) heroCards[n].visible = n === k; }
 showHero('front');
+
+// ---- 吹き出し「STAGE n ▶ あそぶ」（画面に重ねる。建物に隠れない）----
+const bub = document.getElementById('bub'), _bv = new THREE.Vector3();
+bub.addEventListener('click', (e) => { e.stopPropagation(); post('start', { id: state.stage }); });
 
 // ---- 動かす ----
 const SPEED = 5.3 / TOTAL;                                  // 歩く速さ（世界の長さ 5.3/秒 を、割合に直したもの）
@@ -178,7 +195,26 @@ H.onStep((time, dt) => {
     const want = !state.folded && q.s <= lim;
     if (want !== q.open) { q.open = want; q.h.set(want ? 1 : 0, Math.abs(q.s - state.s) * 0.35); }
   }
+  hero.visible = state.heroOn;
+  if (state.exiting) {                                        // ゲートをくぐる: 少しずつ小さくなる
+    const k = Math.max(0, Math.min(1, (state.s - NODE_S[4]) / (3.0 / TOTAL)));
+    hero.scale.set(1 - 0.45 * k, 1 - 0.45 * k, 1 - 0.45 * k);
+  } else hero.scale.y = hero.scale.z = 1;
+  // 着いた
+  if (state.wasWalking && !state.walking) {
+    if (state.exiting) { state.exiting = false; state.heroOn = false; hero.visible = false; post('gate'); }
+    else post('arrived', { id: state.stage });
+  }
+  state.wasWalking = state.walking;
   if (!state.walking && state.stageShown !== state.stage) { state.stageShown = state.stage; document.getElementById('stg').textContent = 'ステージ ' + state.stage; }
+  // 吹き出し（主人公の頭の上）。止まっていて、入れるますの時だけ
+  const show = state.heroOn && !state.walking && !state.exiting && unlocked(state.stage);
+  if (show) {
+    _bv.set(p.x, HERO_H + 1.0, p.z).project(H.camera);
+    bub.style.left = ((_bv.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; bub.style.top = ((1 - _bv.y) / 2 * innerHeight).toFixed(0) + 'px';
+    if (bub.dataset.id !== String(state.stage)) { bub.dataset.id = String(state.stage); bub.querySelector('b').textContent = 'STAGE ' + state.stage; }
+  }
+  bub.hidden = !show;
 });
 
 // ---- カメラ: 主人公を、少し先を見ながら、なめらかに追う ----
@@ -221,9 +257,44 @@ const petals = (() => {
 // ---- ボタン ----
 function go(n) {
   n = Math.max(1, Math.min(5, n));
-  if (n <= 4 && !unlocked(n)) return false;                // 鍵のますへは、行けない
-  state.stage = n; state.goal = NODE_S[n - 1]; state.stageShown = -1; return true;
+  if (!unlocked(n)) return false;                          // 鍵のますへは、行けない
+  state.stage = n; state.goal = NODE_S[n - 1]; state.stageShown = -1; state.heroOn = true; return true;
 }
+// ますをタップした（画面のタップも、本体からのメッセージも、ここに来る）
+function tapId(id) {
+  if (!(id >= 1 && id <= 5)) return;
+  if (!unlocked(id)) { post('locked', { id }); return; }
+  if (state.exiting) return;
+  if (!state.heroOn) {                                     // 主人公が別のエリアにいた: このますに、ぽんと現れる
+    state.heroOn = true; state.stage = id; state.s = state.goal = NODE_S[id - 1]; state.stageShown = -1; state.wasWalking = true; return;
+  }
+  if (id === state.stage && !state.walking) { post('start', { id }); return; }
+  go(id);
+}
+// 描画の停止と再開（harness の __papercraft: step() は、時計を止めて 1 コマ描く／resume() は、時計を再開する）
+const pauseLoop = () => { try { window.__papercraft.step(0.001); } catch (e) { /* なければ、そのまま */ } };
+const resumeLoop = () => { try { window.__papercraft.resume(); } catch (e) { /* なければ、そのまま */ } };
+// 本体からの指示: 進み具合を読み直し、主人公を置く（opts.at = いるステージ、-1 = このエリアにはいない / from・first = 今クリアしたステージ）
+function refresh(o = {}) {
+  readProgress(); clearNodes(); buildNodes();
+  const a = Number(o.at);
+  state.exiting = false; state.walking = false; state.wasWalking = false; state.folded = false;
+  state.heroOn = a >= 1 && a <= 5;
+  if (state.heroOn) { state.stage = a; state.s = state.goal = NODE_S[a - 1]; state.stageShown = -1; hero.scale.set(1, 1, 1); }
+  cam.init = false;
+  if (o.from >= 1 && o.first && state.heroOn) {
+    const from = Number(o.from);
+    if (from < 5 && unlocked(from + 1)) setTimeout(() => go(from + 1), 550);
+    else if (from === 5) setTimeout(() => { state.exiting = true; state.goal = NODE_S[4] + 3.0 / TOTAL; }, 500);   // ゲートへ、歩いて入る
+  }
+}
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.wp !== 'map3d') return;
+  if (e.data.cmd === 'pause') pauseLoop();                                               // 地図を離れる間は、描くのをやめる（裏で描き続けない）
+  else if (e.data.cmd === 'refresh') { resumeLoop(); refresh(e.data); }
+  else if (e.data.cmd === 'tap') tapId(Number(e.data.id));
+});
+
 // ますをタップ → そこまで歩く
 {
   const ray = new THREE.Raycaster(), v = new THREE.Vector2(); let down = null;
@@ -234,7 +305,7 @@ function go(n) {
     const r = dom.getBoundingClientRect(); v.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(v, H.camera);
     const hit = ray.intersectObjects(nodes.map((n) => n.mesh), false)[0];
-    if (hit) go(hit.object.userData.id);
+    if (hit) tapId(hit.object.userData.id);
   });
 }
 
@@ -250,5 +321,7 @@ if (Q.has('diag')) {
   };
   requestAnimationFrame(tickDiag);
 }
+if (EMBED) { for (const id of ['hud']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } document.body.classList.add('embed'); }
 H.start();
-window.__map3d = { H, state, go, pieces, at, nodes, nodeState, NODE_S, placeLog, NODE_PTS, hideDepth, blocksNode };
+window.__map3d = { H, state, go, pieces, at, nodes, nodeState, NODE_S, placeLog, NODE_PTS, hideDepth, blocksNode, tapId, refresh };
+post('ready');

@@ -7,6 +7,7 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport:{width:393,height:700}, deviceScaleFactor:2,
     userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1' });
+  await ctx.addInitScript(() => { try { localStorage.setItem('wp.map3d', '0'); } catch (e) {} });
   const p = await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message+' @ '+(e.stack||'').split('\n').slice(1,3).join(' | ')));
   await p.addInitScript(()=>{ Object.defineProperty(navigator,'vibrate',{value:undefined,configurable:true});
     window.__clicks=0; window.__iclicks=0; document.addEventListener('click',e=>{ if(e.target && e.target.tagName==='LABEL') window.__clicks++; if(e.target && e.target.tagName==='INPUT' && e.target.hasAttribute('switch')) window.__iclicks++; },true); });

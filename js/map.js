@@ -27,6 +27,47 @@
   function later(ms, fn) { var t = S.tok; return setTimeout(function () { if (t === S.tok) fn(); }, ms); }
   function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
 
+  // ---- 立体マップ（iframe: map3d/index.html?embed=1）。3D の絵がそろっているエリアだけ。ほかは、今までの 2.5D マップ ----
+  var scr = $('#scrSelect');
+  var M3 = { frame: $('#map3dFrame'), ready: false, loading: false, failed: false, on: false };
+  var AREAS_3D = { 1: true };                          // 3D の絵がそろっているエリア（Muse の絵が届いたら足す）
+  var USE3D = (function () {                           // ?map3d=0 で切る / ?map3d=1 で戻す（保存される）。WebGL がない端末は、使わない
+    var q = (location.search.match(/[?&]map3d=(\w+)/) || [])[1]; if (q === '0' || q === '1') WP.store.set('wp.map3d', q);
+    if (WP.store.get('wp.map3d', '1') === '0') return false;
+    try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
+  })();
+  function use3d(area) { return USE3D && !M3.failed && !!AREAS_3D[area]; }
+  function load3d() {                                  // 裏で読み込んでおく（読み込みの数秒を、見せない）
+    if (!USE3D || M3.loading || M3.ready || M3.failed || !M3.frame) return;
+    M3.loading = true; M3.frame.src = 'map3d/index.html?embed=1&v=' + encodeURIComponent(WP.BUILD);
+    setTimeout(function () { if (!M3.ready) { M3.failed = true; if (M3.on) swapTo2d(); } }, 40000);   // 40秒たっても来なければ、あきらめる
+  }
+  function send(msg) { try { msg.wp = 'map3d'; M3.frame.contentWindow.postMessage(msg, location.origin); } catch (e) { /* 送れなくても動く */ } }
+  function setLayer(is3d) { M3.on = is3d; M3.frame.style.display = is3d ? 'block' : 'none'; host.style.display = is3d ? 'none' : ''; }
+  function header(area) {
+    var a = art.AREAS[(area - 1) % art.AREAS.length];
+    $('#mapAreaNo').textContent = 'AREA ' + area; $('#mapAreaName').textContent = a.name;
+    $('#mapPrev').disabled = area <= 1 || !areaOpen(area - 1);
+    $('#mapNext').disabled = area >= areaCount() || !areaOpen(area + 1);
+    $('#selCoins').textContent = '🪙 ' + WP.fx.coinTotal();
+  }
+  function swapTo2d() { setLayer(false); if (!scr.hidden) show({}); }                                // 3D が使えなくなった: 今までのマップへ
+  function swapTo3d() {                                                                             // 読み込みが終わった: そっと、3D に切り替える
+    if (scr.hidden || S.busy || M3.on || !use3d(areaOf(S.at))) return;
+    S.tok++; fade.classList.add('on');
+    setTimeout(function () { if (scr.hidden) { fade.classList.remove('on'); return; } show({}); setTimeout(function () { fade.classList.remove('on'); }, 250); }, 380);
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data; if (e.origin !== location.origin || !d || d.wp !== 'map3d') return;
+    if (d.evt === 'ready') { M3.ready = true; M3.loading = false; swapTo3d(); }
+    else if (d.evt === 'error') { M3.failed = true; if (M3.on) swapTo2d(); }
+    else if (d.evt === 'start') { if (M3.on && !scr.hidden) start(Number(d.id)); }
+    else if (d.evt === 'arrived') { if (M3.on) { setAt(Number(d.id)); S.busy = false; WP.audio.arrive(); WP.haptic('light'); } }
+    else if (d.evt === 'locked') { WP.audio.wrong(); }
+    else if (d.evt === 'gate') { if (M3.on && S.gateNext) { var n = S.gateNext; S.gateNext = 0; enterArea(n, true); } }
+  });
+  setTimeout(load3d, 2500);                            // タイトル画面にいる間に、読み込み始める
+
   // ---- 描く ----
   function render(area) {
     S.area = area; S.uid++;
@@ -49,11 +90,7 @@
       for (var j = 0; j <= N; j++) { var pt = S.road.getPointAtLength(total * j / N), d = Math.hypot(pt.x - P[i][0], pt.y - P[i][1]); if (d < bd) { bd = d; best = total * j / N; } }
       S.lens.push(best);
     }
-    $('#mapAreaNo').textContent = 'AREA ' + area;
-    $('#mapAreaName').textContent = a.name;
-    $('#mapPrev').disabled = area <= 1 || !areaOpen(area - 1);
-    $('#mapNext').disabled = area >= areaCount() || !areaOpen(area + 1);
-    $('#selCoins').textContent = '🪙 ' + WP.fx.coinTotal();
+    header(area);
   }
 
   function placeHero(len, flipLeft) {
@@ -108,6 +145,7 @@
   }
 
   function tapNode(id) {
+    if (M3.on) { send({ cmd: 'tap', id: id }); return stateOf(id) !== 'locked'; }
     if (S.busy || !S.svg) return false;
     if (!inArea(S.area, id)) return false;
     if (stateOf(id) === 'locked') {
@@ -124,26 +162,30 @@
   function start(id) { hideBubble(); setAt(id); WP.flow.startStage(id); }
 
   // ---- 次のエリアへ（ゲートをくぐる → 暗転 → 入口から、最初のますまで歩く） ----
-  function enterArea(nextId) {
+  function enterArea(nextId, skipGate) {              // skipGate = 3D のマップで、すでにゲートをくぐった後
     var k = areaOf(nextId); S.busy = true; hideBubble();
     var t = S.tok, p = art.PTS[PER - 1], t0 = performance.now();
     WP.audio.gate();
-    (function inGate(now) {                            // ゲートの中へ、小さくなりながら
-      if (t !== S.tok) return;
-      var u = Math.min(1, (now - t0) / 650);
-      S.hero.setAttribute('transform', 'translate(' + p[0] + ' ' + (p[1] - 6 - 24 * u) + ') scale(' + (1.05 * (1 - 0.55 * u)).toFixed(3) + ')');
-      S.hero.style.opacity = String(1 - u * 0.9);
-      if (u < 1) { requestAnimationFrame(inGate); return; }
+    function afterGate() {
       fade.classList.add('on');
       later(420, function () {
-        S.hero.style.opacity = '';
-        render(k); setAt(nextId); S.busy = true;
+        if (S.hero) S.hero.style.opacity = '';
+        setLayer(false); render(k); setAt(nextId); S.busy = true;
         banner.innerHTML = '<small>AREA ' + k + '</small>' + art.AREAS[(k - 1) % art.AREAS.length].name;
         banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
         placeHero(S.lens[0], false);
         fade.classList.remove('on');
         later(650, function () { WP.audio.area(); walk(S.lens[0], lenOfId(nextId), function () { arrive(nextId); }); });
       });
+    }
+    if (skipGate) { afterGate(); return; }
+    (function inGate(now) {                            // ゲートの中へ、小さくなりながら
+      if (t !== S.tok) return;
+      var u = Math.min(1, (now - t0) / 650);
+      S.hero.setAttribute('transform', 'translate(' + p[0] + ' ' + (p[1] - 6 - 24 * u) + ') scale(' + (1.05 * (1 - 0.55 * u)).toFixed(3) + ')');
+      S.hero.style.opacity = String(1 - u * 0.9);
+      if (u < 1) { requestAnimationFrame(inGate); return; }
+      afterGate();
     })(t0);
   }
 
@@ -157,7 +199,21 @@
     if (opts.from) S.at = opts.from;
     S.at = Math.max(1, Math.min(S.at, hi));
     fade.classList.remove('on'); banner.classList.remove('show');
-    render(areaOf(S.at));
+    var area0 = areaOf(S.at);
+    if (use3d(area0)) {
+      load3d();
+      if (M3.ready) {                                  // 立体マップ: 進み具合と主人公の位置を渡す。歩く・ゲートも、向こうで行う
+        setLayer(true); S.area = area0; S.bubbleOn = null; header(area0);
+        var adv = opts.from && opts.first, nx = opts.from ? opts.from + 1 : 0;
+        S.gateNext = (adv && opts.from % PER === 0 && nx <= WP.STAGES.length && WP.progress.unlocked(nx)) ? nx : 0;
+        S.busy = !!(adv && WP.progress.unlocked(nx) && nx <= WP.STAGES.length);
+        send({ cmd: 'refresh', at: S.at, from: opts.from || 0, first: !!opts.first });
+        later(20000, function () { S.busy = false; });   // 返事が来なくても、操作できなくならないように
+        return;
+      }
+    }
+    setLayer(false);
+    render(area0);
     placeHero(lenOfId(S.at), true);
     var next = opts.from ? opts.from + 1 : 0;
     if (opts.from && opts.first && next <= WP.STAGES.length && WP.progress.unlocked(next)) {
@@ -174,7 +230,9 @@
   // エリアの表示だけを切り替える（◀ ▶）。主人公は、そのエリアにいる時だけ見える
   function view(k) {
     if (S.busy || k < 1 || k > areaCount() || !areaOpen(k)) return;
-    S.tok++; render(k);
+    S.tok++;
+    if (use3d(k) && M3.ready) { setLayer(true); S.area = k; S.bubbleOn = null; header(k); send({ cmd: 'refresh', at: inArea(k, S.at) ? S.at : -1 }); return; }
+    setLayer(false); render(k);
     if (inArea(k, S.at)) { placeHero(lenOfId(S.at), true); if (stateOf(S.at) === 'open') showBubble(S.at); }
   }
 
@@ -188,8 +246,9 @@
   $('#mapNext').addEventListener('click', function () { WP.audio.unlock(); view(S.area + 1); });
 
   WP.map = {
+    pause: function () { if (M3.ready) send({ cmd: 'pause' }); },        // 地図を離れる時: 立体マップの描画を止める
     show: show, tapNode: tapNode, view: view, setAt: setAt, start: start,
-    state: function () { return { area: S.area, at: S.at, busy: S.busy, bubble: S.bubbleOn, heroVisible: heroShown(), walking: !!S.hero && S.hero.classList.contains('walking') }; },
+    state: function () { return { area: S.area, at: S.at, busy: S.busy, bubble: S.bubbleOn, heroVisible: heroShown(), walking: !!S.hero && S.hero.classList.contains('walking'), is3d: M3.on, ready3d: M3.ready, failed3d: M3.failed }; },
     nodes: function () { var o = []; for (var i = 0; i < PER; i++) { var id = idOf(S.area, i); if (id <= WP.STAGES.length) o.push({ id: id, state: stateOf(id) }); } return o; },
     areas: areaCount, PER: PER
   };

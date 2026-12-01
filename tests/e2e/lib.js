@@ -1,7 +1,9 @@
 const { chromium } = require('playwright');
 exports.launch = async (w=390,h=844,extra={}) => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ args: process.env.MAP3D ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : [] });   // 立体マップのテスト（MAP3D=1）は、ソフトウェア描画の WebGL を使う
   const ctx = await b.newContext({ viewport:{width:w,height:h}, deviceScaleFactor:2, hasTouch:false, ...extra });
+  // 立体マップ（裏で読み込む iframe）は、ほとんどのテストに要らず、ソフトウェア描画では重い。既定では切る（t19 だけ、MAP3D=1 で入れる）
+  if (!process.env.MAP3D) await ctx.addInitScript(() => { try { localStorage.setItem('wp.map3d', '0'); } catch (e) { /* 保存できなくても動く */ } });
   const p = await ctx.newPage();
   const errs=[]; p.on('pageerror',e=>errs.push('pageerror: '+e.message)); p.on('console',m=>{ if(m.type()==='error') errs.push('console: '+m.text()); });
   return {b,ctx,p,errs};

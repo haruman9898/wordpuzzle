@@ -23,7 +23,7 @@
     pauseBtn.disabled = !(s === 'play' || s === 'enter');
   }
   function later(ms, fn) { var g = gen; return setTimeout(function () { if (g === gen) fn(); }, ms); }
-  function showScreen(name) { Object.keys(scr).forEach(function (k) { scr[k].hidden = (k !== name); }); }
+  function showScreen(name) { Object.keys(scr).forEach(function (k) { scr[k].hidden = (k !== name); }); if (name !== 'select' && WP.map && WP.map.pause) WP.map.pause(); }   // 地図を離れる時は、立体マップの描画を止める
   function banner(text) { bannerEl.textContent = text; bannerEl.classList.remove('show'); void bannerEl.offsetWidth; bannerEl.classList.add('show'); }
   function stars(n) { var o = ''; for (var i = 1; i <= 3; i++) o += '<span class="st' + (i <= n ? ' on' : '') + '">★</span>'; return o; }
 

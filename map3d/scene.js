@@ -1,7 +1,7 @@
 // 立体マップ 試作（エリア1）。papercraft の harness の上に、Muse の絵（地面・飾り・主人公）を載せる。
 // 主人公が道を進むと、少し先までの飾りが、ヒンジで立ち上がる。戻ると、畳まれる。
 import { createHarness } from 'papercraft/harness.js';
-import { imageCard } from 'papercraft/lib/paperkit-3d.js';
+import { imageCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
 
 const Q = new URLSearchParams(location.search);
 const BASE = '../assets/map/area1/';
@@ -36,14 +36,19 @@ const H = createHarness({
   ground: GROUND, bounds: { x0: -GX, x1: GX, z0: -GZ, z1: GZ }, autoOpen: false,
   view: { pitch: PITCH, dist: DIST, target: [0, 0, 0] }, heroHeight: 3.2,
   light: { shadowExtent: 26, mapSize: 2048 },
-  lens: { maxBlur: Number(Q.get('blur') || 14), focusBand: 0.34 },
+  lens: { maxBlur: Number(Q.get('blur') || 3), focusBand: 0.34 },
 });
 const { THREE } = H;
 
-// ---- 地面: Muse の絵を、そのまま貼る ----
-H.printGround(({ g, X, Z, ppu }) => {
-  g.drawImage(IMG['ground-area1'], X(-GX), Z(-GZ), 2 * GX * ppu, 2 * GZ * ppu);
-}, { ppu: 48 });
+// ---- 地面: Muse の絵を、別の板に貼る ----
+// harness の地面（printGround）は、カメラが見える範囲すべてを、1枚の大きな絵として作る。カメラの角度が低いほど範囲が広がり、
+// 巨大な絵（実機で 1億画素超）になって、iPhone で地面が真っ黒になった。そこで、harness の地面は、小さな無地にして、
+// Muse の絵は、決まった大きさの別の板に貼る（絵の解像度は、そのまま保てる）。
+H.printGround(() => {}, { ppu: 6 });
+const gTex = new THREE.Texture(IMG['ground-area1']); gTex.colorSpace = THREE.SRGBColorSpace; gTex.anisotropy = Math.min(8, H.renderer.capabilities.getMaxAnisotropy()); gTex.needsUpdate = true;
+const gNormal = H.paper.normalMap.clone(); gNormal.repeat.set(2 * GX / 5, 2 * GZ / 5); gNormal.needsUpdate = true;
+const gPlane = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), paperMaterial({ map: gTex, normalMap: gNormal, normalScale: 0.9 }));
+gPlane.rotation.x = -Math.PI / 2; gPlane.position.set(0, 0.012, 0); gPlane.receiveShadow = true; H.scene.add(gPlane);
 
 // ---- 飾り ----
 const pieces = [];                                         // { h, s }（s = 道の上のどのあたりに立っているか）

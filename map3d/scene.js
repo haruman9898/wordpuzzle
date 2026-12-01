@@ -271,6 +271,9 @@ function tapId(id) {
   if (id === state.stage && !state.walking) { post('start', { id }); return; }
   go(id);
 }
+// 描画の停止と再開（harness の __papercraft: step() は、時計を止めて 1 コマ描く／resume() は、時計を再開する）
+const pauseLoop = () => { try { window.__papercraft.step(0.001); } catch (e) { /* なければ、そのまま */ } };
+const resumeLoop = () => { try { window.__papercraft.resume(); } catch (e) { /* なければ、そのまま */ } };
 // 本体からの指示: 進み具合を読み直し、主人公を置く（opts.at = いるステージ、-1 = このエリアにはいない / from・first = 今クリアしたステージ）
 function refresh(o = {}) {
   readProgress(); clearNodes(); buildNodes();
@@ -287,7 +290,9 @@ function refresh(o = {}) {
 }
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || !e.data || e.data.wp !== 'map3d') return;
-  if (e.data.cmd === 'refresh') refresh(e.data); else if (e.data.cmd === 'tap') tapId(Number(e.data.id));
+  if (e.data.cmd === 'pause') pauseLoop();                                               // 地図を離れる間は、描くのをやめる（裏で描き続けない）
+  else if (e.data.cmd === 'refresh') { resumeLoop(); refresh(e.data); }
+  else if (e.data.cmd === 'tap') tapId(Number(e.data.id));
 });
 
 // ますをタップ → そこまで歩く

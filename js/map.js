@@ -246,6 +246,7 @@
   $('#mapNext').addEventListener('click', function () { WP.audio.unlock(); view(S.area + 1); });
 
   WP.map = {
+    pause: function () { if (M3.ready) send({ cmd: 'pause' }); },        // 地図を離れる時: 立体マップの描画を止める
     show: show, tapNode: tapNode, view: view, setAt: setAt, start: start,
     state: function () { return { area: S.area, at: S.at, busy: S.busy, bubble: S.bubbleOn, heroVisible: heroShown(), walking: !!S.hero && S.hero.classList.contains('walking'), is3d: M3.on, ready3d: M3.ready, failed3d: M3.failed }; },
     nodes: function () { var o = []; for (var i = 0; i < PER; i++) { var id = idOf(S.area, i); if (id <= WP.STAGES.length) o.push({ id: id, state: stateOf(id) }); } return o; },

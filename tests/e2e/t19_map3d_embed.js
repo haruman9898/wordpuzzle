@@ -1,7 +1,7 @@
 // 立体マップをゲーム本体につなぐ: 裏で読み込み → そっと切り替え → ますのタップ → 吹き出し → 開始 / クリア後の歩き / ゲートからエリア2 / 失敗時は今までのマップ
 const {launch,state,fitOne} = require('./lib.js');
 const BASE = process.env.URL||'http://localhost:8123';
-const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
+const T0=Date.now(); const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m+'  ['+((Date.now()-T0)/1000).toFixed(0)+'s]');
 const ms = p => p.evaluate(()=>WP.map.state());
 async function until(p, fn, t=60000){ const s=Date.now(); while(Date.now()-s<t){ if(await p.evaluate(fn)) return true; await p.waitForTimeout(250);} return false; }
 (async()=>{
@@ -27,7 +27,7 @@ async function until(p, fn, t=60000){ const s=Date.now(); while(Date.now()-s<t){
   // 4) クリア → 「マップへ」→ 3D で、次のますへ歩く
   let n=0; while(n++<60){ const st=await p.evaluate(()=>WP.flow.state()); if(st==='result') break; const s=await state(p).catch(()=>null); if(s&&s.slots&&!s.slots.every(x=>x.filled)) await fitOne(p); else await p.waitForTimeout(400); }
   ok(await until(p,()=>WP.flow.state()==='result',30000),'stage 1 cleared');
-  await p.click('#btnNext'); await p.waitForTimeout(500);
+  console.log('clicking next'); await p.evaluate(()=>document.querySelector('#btnNext').click()); console.log('clicked'); await p.waitForTimeout(500);
   ok(await until(p,()=>WP.map.state().is3d,10000),'back on the 3D map');
   ok(await until(p,()=>WP.map.state().at===2 && !WP.map.state().busy,60000),'the hero walked to stage 2 in 3D and the map is idle');
   // 5) ゲート: ステージ5 を初めてクリア → 3D でゲートをくぐり、エリア2（今までのマップ）へ

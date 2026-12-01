@@ -7,7 +7,9 @@ const Q = new URLSearchParams(location.search);
 const BASE = '../assets/map/area1/';
 const GX = 12, GZ = 23.2;                                  // 地面の絵を貼る範囲（世界の座標。x: -12〜12 / z: -23.2〜23.2）
 const GROUND = '#b9cfa0';                                  // 絵の外側の地面の色（絵の端の緑に合わせる）
-const AHEAD = Number(Q.get('ahead') || 0.3);               // 主人公の、どれだけ先まで立っているか（道の全長に対する割合）
+const AHEAD = Number(Q.get('ahead') || 0.3);
+const DOWN = Q.get('dir') === 'down';                     // ?dir=down: 画面の上から下へ進む（比較用。既定は、下から上）
+const PITCH = Number(Q.get('pitch') || 40), DIST = Number(Q.get('dist') || 44), LEAD = Number(Q.get('lead') || 0.07);   // カメラの角度・距離、主人公より先を見る量               // 主人公の、どれだけ先まで立っているか（道の全長に対する割合）
 
 const loadImg = (name) => new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(() => res(i), () => res(i)); i.onerror = () => rej(new Error('load ' + name)); i.src = BASE + name; });
 const path = await (await fetch(BASE + 'path.json')).json();
@@ -22,18 +24,19 @@ const pts = path.center.map(([u, v]) => ({ x: -GX + u * 2 * GX, z: -GZ + v * 2 *
 const roadHalf = path.halfWidth * 2 * GX;
 const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
 const TOTAL = cum[cum.length - 1];
-function at(s) {                                           // s = 0..1（手前〜奥）の位置と向き
-  const d = Math.max(0, Math.min(1, s)) * TOTAL; let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
+function at(s) {                                           // s = 0..1（進行方向）の位置と向き。既定は、手前 → 奥
+  const d = Math.max(0, Math.min(1, DOWN ? 1 - s : s)) * TOTAL; let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
   const t = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), a = pts[i - 1], b = pts[i];
-  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: b.x - a.x, dz: b.z - a.z };
+  const f = DOWN ? -1 : 1;
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: f * (b.x - a.x), dz: f * (b.z - a.z) };
 }
 const NODE_S = [0.12, 0.31, 0.5, 0.69, 0.88];              // ます1〜4 と、ゲート（5）の、道の上の位置
 
 const H = createHarness({
   ground: GROUND, bounds: { x0: -GX, x1: GX, z0: -GZ, z1: GZ }, autoOpen: false,
-  view: { pitch: 52, dist: 46, target: [0, 0, 0] }, heroHeight: 3.2,
+  view: { pitch: PITCH, dist: DIST, target: [0, 0, 0] }, heroHeight: 3.2,
   light: { shadowExtent: 26, mapSize: 2048 },
-  lens: { maxBlur: 9 },
+  lens: { maxBlur: Number(Q.get('blur') || 14), focusBand: 0.34 },
 });
 const { THREE } = H;
 
@@ -104,17 +107,42 @@ H.onStep((time, dt) => {
   if (!state.walking && lastFold !== 0 && Math.abs(state.goal - NODE_S[state.stage - 1]) < 1e-3 && state.stageShown !== state.stage) { state.stageShown = state.stage; state.cheer = 0.9; document.getElementById('stg').textContent = 'ステージ ' + state.stage; }
 });
 
-// ---- カメラ: 主人公を追う ----
-const cam = { x: 0, z: 0 };
+// ---- カメラ: 主人公を、少し先を見ながら、なめらかに追う ----
+const cam = { x: 0, z: 0, init: false };
 H.setCameraController((time, dt, ctx) => {
-  const p = at(state.s), k = 1 - Math.exp(-dt * 4);
-  cam.x += (p.x * 0.55 - cam.x) * k; cam.z += ((p.z - 1.5) - cam.z) * k;
-  ctx.target.set(cam.x, 1.2, cam.z - 1);
-  const pitch = 52 * Math.PI / 180, dist = Number(Q.get('dist') || 46);
-  ctx.camera.position.set(ctx.target.x, ctx.target.y + dist * Math.sin(pitch), ctx.target.z + dist * Math.cos(pitch));
+  const p = at(state.s), q = at(state.s + LEAD), k = 1 - Math.exp(-dt * 2.6);
+  const gx = (p.x + q.x) * 0.5 * 0.6, gz = (p.z + q.z) * 0.5;
+  if (!cam.init) { cam.x = gx; cam.z = gz; cam.init = true; }
+  cam.x += (gx - cam.x) * k; cam.z += (gz - cam.z) * k;
+  ctx.target.set(cam.x, 1.2, cam.z);
+  const pitch = PITCH * Math.PI / 180;
+  ctx.camera.position.set(ctx.target.x, ctx.target.y + DIST * Math.sin(pitch), ctx.target.z + DIST * Math.cos(pitch));
   ctx.camera.lookAt(ctx.target);
   ctx.fitShadow(ctx.lights, ctx.target);
+  petals.update(dt, ctx.target);
 });
+
+// ---- 舞う花びら（小さな紙片。軽くて、かわいい。数は少なめ） ----
+const petals = (() => {
+  const N = Number(Q.get('petals') || 70);
+  if (!N) return { update() {} };
+  const geo = new THREE.PlaneGeometry(0.34, 0.22), mat = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide });
+  const mesh = new THREE.InstancedMesh(geo, mat, N); mesh.frustumCulled = false;
+  const cols = ['#ffc9d6', '#fff0c2', '#ffd9a8', '#ffffff'].map((c) => new THREE.Color(c));
+  const P = [], dummy = new THREE.Object3D();
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < N; i++) { P.push({ x: (rnd() - 0.5) * 34, y: rnd() * 11, z: (rnd() - 0.5) * 30, vy: 0.5 + rnd() * 0.7, ph: rnd() * 6.28, sp: 0.6 + rnd() * 0.9, rx: rnd() * 6.28, rz: rnd() * 6.28 }); mesh.setColorAt(i, cols[i % cols.length]); }
+  H.scene.add(mesh);
+  let t = 0;
+  return { update(dt, c) {
+    t += dt;
+    for (let i = 0; i < N; i++) {
+      const q = P[i]; q.y -= q.vy * dt; if (q.y < 0.05) { q.y = 10 + rnd() * 2; q.x = (rnd() - 0.5) * 34; q.z = (rnd() - 0.5) * 30; }
+      dummy.position.set(c.x + q.x + Math.sin(t * q.sp + q.ph) * 1.1, q.y, c.z + q.z); dummy.rotation.set(q.rx + t * q.sp, 0, q.rz + t * q.sp * 0.7); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  } };
+})();
 
 // ---- ボタン ----
 function go(n) { state.stage = Math.max(1, Math.min(5, n)); state.goal = NODE_S[state.stage - 1]; state.stageShown = -1; }

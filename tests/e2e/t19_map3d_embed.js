@@ -32,11 +32,11 @@ async function until(p, fn, t=60000){ const s=Date.now(); while(Date.now()-s<t){
   ok(await until(p,()=>WP.map.state().at===2 && !WP.map.state().busy,60000),'the hero walked to stage 2 in 3D and the map is idle');
   // 5) ゲート: ステージ5 を初めてクリア → 3D でゲートをくぐり、エリア2（今までのマップ）へ
   await p.evaluate(()=>{ [1,2,3,4,5].forEach(i=>WP.progress.setStars(i,3)); WP.flow.goSelect({from:5,first:true}); });
-  ok(await until(p,()=>WP.map.state().area===2 && !WP.map.state().is3d,90000),'passing the gate switches to area 2 (2.5D map)');
-  ok(await until(p,()=>WP.map.state().at===6 && !WP.map.state().busy,60000),'the hero entered area 2 and walked to stage 6');
+  ok(await until(p,()=>WP.map.state().area===2 && WP.map.state().is3d && WP.map.state().area3d===2,120000),'passing the gate switches to area 2 (3D, loaded under the fade)');
+  ok(await until(p,()=>WP.map.state().at===6 && !WP.map.state().busy,120000),'the hero entered area 2 from its entrance and walked to stage 6');
   // 6) ◀ で、エリア1（3D）に戻れる
   await p.click('#mapPrev'); await p.waitForTimeout(800);
-  ok((await ms(p)).is3d && (await ms(p)).area===1,'◀ shows area 1 in 3D again');
+  ok(await until(p,()=>WP.map.state().is3d && WP.map.state().area===1 && WP.map.state().area3d===1 && !WP.map.state().busy,120000),'◀ shows area 1 in 3D again (the frame is reloaded for area 1)');
   // 7) 3D が使えない時: 今までのマップのまま
   await p.evaluate(()=>{ WP.store.set('wp.map3d','0'); });
   ok(errs.filter(e=>!/404/.test(e)).length===0,'no page errors '+errs.join('|'));

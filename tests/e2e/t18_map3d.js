@@ -28,5 +28,14 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
   const occ = await p.evaluate(()=>{ const m=window.__map3d; return m.pieces.filter(q=>!q.free && q.w && m.blocksNode(q.x,q.z,q.w,q.hgt)).map(q=>q.x.toFixed(1)+','+q.z.toFixed(1)); });
   ok(occ.length===0,'no decoration hides a node or its stars ('+occ.length+' violations; moved/replaced: '+await p.evaluate(()=>window.__map3d.placeLog.length)+')');
   ok(errs.length===0,'no page errors '+errs.join('|'));
+  // エリア2〜4: 読み込めて、飾りが並び、エラーがない
+  for (const area of [2,3,4]) {
+    const q=await ctx.newPage(); const e2=[]; q.on('pageerror',e=>e2.push(e.message)); q.on('console',m=>{ if(m.type()==='error') e2.push(m.text().slice(0,160)); });
+    await q.goto(BASE+'/map3d/index.html?area='+area,{waitUntil:'load'});
+    for(let i=0;i<200;i++){ if(await q.evaluate(()=>!!window.__map3d)) break; await q.waitForTimeout(300); }
+    const r=await q.evaluate(()=>{ const m=window.__map3d; return { n:m.pieces.length, nodes:m.nodes.length, bad:m.pieces.filter(x=>!x.free&&x.w&&m.blocksNode(x.x,x.z,x.w,x.hgt)).length }; });
+    ok(r.n>=25 && r.nodes===5 && r.bad===0 && e2.length===0,'area '+area+' loads: '+r.n+' pieces, 5 nodes, no piece hides a node, no errors '+e2.join('|'));
+    await q.close();
+  }
   await b.close();
 })();

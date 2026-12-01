@@ -13,11 +13,14 @@
   #hud small { font-weight: 400; font-size: 12px; opacity: .8; display: block; }
   #diag { position: fixed; left: 8px; bottom: calc(env(safe-area-inset-bottom) + 10px); font: 11px ui-monospace, Menlo, monospace; color: #3a2a1c; background: rgba(255,255,255,.7); padding: 3px 6px; border-radius: 6px; z-index: 5; white-space: pre; }
   #hint { display: none; }
-  #bub { position: fixed; transform: translate(-50%, -100%); background: #fff; border: 3px solid #5b3b2c; border-radius: 18px; padding: 6px 14px 8px; text-align: center; font: 900 15px/1.25 -apple-system, "Hiragino Sans", sans-serif; color: #5b3b2c; z-index: 4; cursor: pointer; box-shadow: 0 3px 0 rgba(91,59,44,.25); animation: bubpop .3s ease-out; }
+  #bub { position: fixed; transform: translate(-100%, -50%); background: #fff; border: 3px solid #5b3b2c; border-radius: 18px; padding: 6px 14px 8px; text-align: center; font: 900 15px/1.25 -apple-system, "Hiragino Sans", sans-serif; color: #5b3b2c; z-index: 4; cursor: pointer; box-shadow: 0 3px 0 rgba(91,59,44,.25); animation: bubpop .3s ease-out; }
   #bub[hidden] { display: none; }
   #bub b { display: block; font: 900 15px Arial Black, Arial, sans-serif; }
   #bub span { color: #e4572e; }
-  #bub::after { content: ''; position: absolute; left: 50%; bottom: -11px; width: 14px; height: 14px; background: #fff; border-right: 3px solid #5b3b2c; border-bottom: 3px solid #5b3b2c; transform: translateX(-50%) rotate(45deg); }
+  #bub.right { transform: translate(0, -50%); }
+  #bub::after { content: ''; position: absolute; top: 50%; width: 14px; height: 14px; background: #fff; border: 3px solid #5b3b2c; border-left: 0; border-bottom: 0; }
+  #bub.left::after { right: -10px; transform: translateY(-50%) rotate(45deg); }
+  #bub.right::after { left: -10px; transform: translateY(-50%) rotate(-135deg); }
   @keyframes bubpop { 0% { opacity: 0; margin-top: 8px; } 100% { opacity: 1; margin-top: 0; } }
 </style>
 <!-- 試作ページ。ゲーム本体とは別（/map3d/ で開く）。three.js と papercraft は、特定の版を vendor/ に置いてある（CDN は使わない） -->

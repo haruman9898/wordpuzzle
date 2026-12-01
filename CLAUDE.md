@@ -22,7 +22,7 @@
 - `index.html` / `style.css` / `js/` — `config` 定数、`letters` 文字データ、`words` 全206語（カテゴリ別）、`stages` ステージ定義（データ駆動）・出題・星・進行の保存、`audio`、`haptics`、`fx` 演出（コイン・火花・揺れ）、`shop` 着せ替え（背景・文字の色）、`pics` 単語のイラスト（完成時に表示）、`book` 単語図鑑、`mapart` ステージ選択マップの絵（仮。コードで描いた SVG）、`map` ステージ選択マップ（主人公が道を歩く・エリア移動）、`game` 盤面（ドラッグ・吸着・はめる）、`flow` 画面遷移・タイマー、`dev` 開発メニュー
 - `assets/images/words/` — Muse 作成の単語イラスト194枚（v4）（透明な背景の WebP、256px、小文字の単語名）。基準の絵は `docs/art/anchor-cow.webp`。新しい絵は同じ画風・同じ形式で足し、新しい絵は、先に `python3 tools/clean_pics.py <入力> <出力>` で、余白の細い枠線や欠片を消し、`python3 tools/measure_pics.py` の出力を `js/pics.js` の `META` に貼る（絵の位置・大きさのそろえに使う）。公開用のファイル集め（`pages.yml`）に `assets` を含めること。
 - 診断表示と開発メニューは、URL に `?dev=1` を付けた時だけ出る（保存される。`?dev=0` で消える）。製品版では不要。
-- JS / CSS を変えたら、`index.html` の `?v=` と `WP.BUILD`（例 `proto5-h`）を全部同じ新しい値に置き換える（iPhone のキャッシュ対策）。
+- JS / CSS を変えたら、`index.html` の `?v=` と `WP.BUILD`（例 `proto5-i`）を全部同じ新しい値に置き換える（iPhone のキャッシュ対策）。
 - `tests/e2e/` — Playwright の動作確認（`README.md` 参照）。時間のかかる処理は、世代番号（`gen`）を確かめてから実行する。CSS アニメーションは、`transform` 属性を持つ要素にかけない（属性が上書きされる）。
 - `.github/workflows/pages.yml` — `main` への push で GitHub Pages に公開（サイト用ファイルだけを集めて公開する）
 
@@ -36,12 +36,12 @@
 - 公開は GitHub Pages。Settings → Pages → Source を「GitHub Actions」にする設定は、ユーザーがリポジトリ側で一度行う。
 
 ## 立体マップ（`map3d/`）。ゲーム本体のマップ画面（`js/map.js`）に、iframe でつないである
-- エリア1（3D の絵がそろっているエリア。`AREAS_3D`）は、立体マップ。ほかのエリアは、今までの 2.5D マップ（SVG）。**3D が使えない時（WebGL がない・`?map3d=0`・読み込み失敗や 40 秒たっても来ない時）は、自動で 2.5D マップに戻る**。
+- 4つのエリアすべて（`AREAS_3D`）が、立体マップ。**1つの iframe を、エリアごとに読み替える**（`?area=N`。メモリを 1 エリア分に抑えるため）。エリアの切り替え（ゲート・◀ ▶）は、暗転の間に読み込む。エリアの定義（飾りの名前・大きさ・配置、ゲート、色）は、`map3d/scene.js` の `AREA_DEFS`。今までの 2.5D マップ（SVG）は、**3D が使えない時のための予備**。**3D が使えない時（WebGL がない・`?map3d=0`・読み込み失敗や 40 秒たっても来ない時）は、自動で 2.5D マップに戻る**。
 - 本体と立体マップは、`postMessage`（同じ場所のみ）でやり取りする。本体 → 立体: `refresh`（進み具合・主人公の位置・今クリアしたステージ）／`pause`／`tap`。立体 → 本体: `ready`・`start`・`arrived`・`gate`・`locked`・`error`。地図を離れる時は、`pause` で、描画を止める（`flow.showScreen`）。
 - iframe は、タイトル画面の間に、裏で読み込む（約2.5秒後）。読み込みが終わるまでは、2.5D マップで遊べて、終わると、そっと切り替わる。
 - ゲーム本体は、クラシックな `<script>`・ビルドなしのまま。立体マップだけ、`map3d/index.html`（別ページ）で、ES モジュール + import map を使う（three.js と papercraft を使うため）。
 - `vendor/` — three.js（0.187.0）と papercraft（コミット `30e9aaf`）を、無加工で置いてある。**CDN は使わない**。出どころ・checksum・取り込んだ範囲は `vendor/VENDOR.md`。変えたら、ディレクトリ名の版を改める。`npx skills add` は使わない。
-- `assets/map/area1/` — Muse のマップ用カード絵（エリア1。WebP）と、地面の絵から取り出した道の中心線 `path.json`。
+- `assets/map/areaN/` — Muse のマップ用カード絵（エリア N。WebP。ゲート・地面・飾り）と、地面の絵から取り出した道の中心線 `path.json`（`python3 tools/extract_road.py <地面の絵> <path.json>` で作る。エリア3は、色の範囲で別に取り出した）。`assets/map/common/` — 全エリア共通（主人公4コマ・ます3種・星2種）。
 
 ## アプリ化（Capacitor）
 - `package.json` / `capacitor.config.json` / `tools/build_www.sh`（サイト用ファイルを `www/` に集める）/ `.github/workflows/ios.yml`（手動実行。クラウドの Mac で、署名なしのビルドが通るか確かめる）。`ios/` と `www/` は、コミットしない（CI で作る）。

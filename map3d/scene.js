@@ -1,4 +1,4 @@
-// 立体マップ 試作（エリア1）。papercraft の harness の上に、Muse の絵（地面・飾り・主人公）を載せる。
+// 立体マップ（エリア 1〜4 を、?area=N で切り替える）。papercraft の harness の上に、Muse の絵（地面・飾り・主人公）を載せる。
 // 主人公が道を進むと、少し先までの飾りが、ヒンジで立ち上がる。戻ると、畳まれる。
 import { createHarness } from 'papercraft/harness.js';
 import { imageCard, paperMaterial } from 'papercraft/lib/paperkit-3d.js';
@@ -7,21 +7,57 @@ const Q = new URLSearchParams(location.search);
 const EMBED = Q.has('embed');                              // ゲーム本体の中（iframe）で動かす時（?embed=1）。本体と、メッセージでやり取りする
 const VER = Q.get('v') || '';                              // 版（iPhone のキャッシュ対策。画像・道のデータの URL に付ける）
 const post = (evt, extra = {}) => { if (window.parent !== window) window.parent.postMessage({ wp: 'map3d', evt, ...extra }, location.origin); };
-const BASE = '../assets/map/area1/';
+const AREA = Math.max(1, Math.min(4, Number(Q.get('area')) || 1));   // エリア（1〜4）。ますの番号は、OFF + 1〜5
+const OFF = 5 * (AREA - 1);
+const BASE = '../assets/map/area' + AREA + '/', COMMON = '../assets/map/common/';
 const GX = 12, GZ = 35.62;                                 // 地面の絵を貼る範囲（世界の座標。x: -12〜12 / z: -35.62〜35.62。絵は 1179×3500 なので、横 24 に対して縦 71.2）
-const GROUND = '#b9cfa0';                                  // 絵の外側の地面の色（絵の端の緑に合わせる）
 const AHEAD_U = Number(Q.get('ahead') || 0.3) * 46;         // 主人公の、どれだけ先まで立っているか（世界の長さ。以前の道の全長 46 に対する割合 × 46）
 const DOWN = Q.get('dir') === 'down';                     // ?dir=down: 画面の上から下へ進む（比較用。既定は、下から上）
 const PITCH = Number(Q.get('pitch') || 40), DIST = Number(Q.get('dist') || 44), LEAD_U = Number(Q.get('lead') || 0.07) * 46;   // カメラの角度・距離、主人公より先を見る量（世界の長さ）
 
-const loadImg = (name) => new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(() => res(i), () => res(i)); i.onerror = () => rej(new Error('load ' + name)); i.src = BASE + name + (VER ? '?v=' + VER : ''); });
+const loadImg = (name, base) => new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(() => res(i), () => res(i)); i.onerror = () => rej(new Error('load ' + name)); i.src = (base || BASE) + name + (VER ? '?v=' + VER : ''); });
 const path = await (await fetch(BASE + 'path.json' + (VER ? '?v=' + VER : ''))).json();
-const NAMES = ['ground-area1.webp', 'flag-start.webp', 'node-open.webp', 'node-done.webp', 'node-locked.webp', 'star-on.webp', 'star-off.webp', 'hero-stand.webp', 'hero-walk1.webp', 'hero-walk2.webp', 'hero-cheer.webp', 'gate-area1.webp',
-  'house-a.webp', 'house-b.webp', 'house-c.webp', 'tree.webp', 'apple-tree.webp', 'pine-tree.webp', 'bush.webp', 'hedge.webp', 'flowers.webp', 'tulips.webp', 'sunflowers.webp',
-  'fence.webp', 'lamp.webp', 'sign.webp', 'postbox.webp', 'bench.webp', 'well.webp', 'fountain.webp', 'brick-building.webp'];
+
+// ---- エリアごとの定義 ----
+// 飾り: [名前, 世界での高さ, 道の上の位置（以前の道の全長 46 に対する割合）, 側（-1 左 / 1 右）, 道からの離れ（世界の長さ）]（エリア1。手で配置）
+// 飾り（エリア2〜4）: big / small を、道に沿って、左右交互に、自動で並べる。[名前, 世界での横幅]（高さは、絵の縦横比から出す）
+const AREA_DEFS = {
+  1: { ground: '#b9cfa0', haze: '#d8bf8e', gate: ['gate-area1', 9.5], flag: true, petals: ['#ffc9d6', '#fff0c2', '#ffd9a8', '#ffffff'],
+    low: [['hedge', 1.4], ['flowers', 1.0], ['tulips', 1.0], ['bush', 1.8]],
+    layout: [
+      ['house-a', 4.6, 0.05, -1, 1.6], ['tree', 5.4, 0.06, 1, 1.8], ['flowers', 1.0, 0.09, -1, 0.1], ['bush', 1.8, 0.1, 1, 0.3],
+      ['house-b', 4.6, 0.17, 1, 1.8], ['lamp', 4.6, 0.19, -1, 0.1], ['fence', 1.6, 0.21, -1, 0.9], ['sunflowers', 2.4, 0.23, 1, 0.1],
+      ['house-c', 4.6, 0.3, -1, 2.0], ['apple-tree', 5.2, 0.32, 1, 1.6], ['bench', 1.5, 0.34, 1, 0.1], ['tulips', 1.0, 0.36, -1, 0.1],
+      ['well', 3.2, 0.44, -1, 1.8], ['postbox', 2.4, 0.46, 1, 0.1], ['pine-tree', 5.6, 0.48, 1, 2.0], ['hedge', 1.4, 0.5, -1, 0.1],
+      ['brick-building', 6.4, 0.58, -1, 2.4], ['sign', 2.4, 0.56, 1, 0.1], ['fountain', 3.0, 0.62, 1, 2.0], ['flowers', 1.0, 0.6, -1, 0.1],
+      ['tree', 5.6, 0.7, -1, 2.0], ['bush', 1.8, 0.72, 1, 0.3], ['lamp', 4.6, 0.74, 1, 0.1], ['apple-tree', 5.4, 0.78, -1, 2.2],
+      ['pine-tree', 5.8, 0.82, 1, 2.4], ['hedge', 1.4, 0.84, 1, 0.1], ['house-a', 4.8, 0.9, -1, 2.4], ['house-b', 4.8, 0.92, 1, 2.6]] },
+  2: { ground: '#1d623b', haze: '#a3c79a', gate: ['gate-area2', 9.5], petals: ['#f4d36b', '#a8d46f', '#ffffff', '#f0a85a'],
+    low: [['flowers', 2.6], ['purple-flowers', 2.4], ['fern', 2.2], ['log', 3.0], ['rock', 3.0]],
+    big: [['tree-d', 5.0], ['fir-tree', 4.2], ['tent', 4.0], ['hydrangea', 2.8], ['beehive', 2.2], ['mushroom', 2.6], ['campfire', 2.4]],
+    small: [['flowers', 2.6], ['purple-flowers', 2.4], ['fern', 2.2], ['log', 3.0], ['rock', 3.0], ['bush', 3.0], ['stump', 2.4], ['acorn', 1.6], ['pinecone', 1.8], ['sign', 2.2], ['footbridge', 3.4]] },
+  3: { ground: '#e3c9a3', haze: '#eadbc3', gate: ['gate-area3', 8.0], petals: ['#ffffff', '#cfeeff', '#ffd9e8', '#fff0c2'],
+    low: [['starfish', 2.2], ['crab', 2.4], ['bucket', 2.2], ['fish-school', 3.0], ['coral', 3.0]],
+    big: [['palm-tree', 4.8], ['shell-house', 4.6], ['lighthouse', 2.6], ['parasol', 3.2], ['yacht', 4.0], ['wave', 4.0], ['surfboard', 1.6]],
+    small: [['starfish', 2.2], ['crab', 2.4], ['bucket', 2.2], ['big-shell', 3.2], ['treasure-chest', 2.8], ['anchor', 2.0], ['lifebuoy', 2.4], ['octopus', 3.0], ['coral', 3.0], ['fish-school', 3.0]] },
+  4: { ground: '#78a8d4', haze: '#bcd7ee', gate: ['gate-area4', 9.0], petals: ['#fff3a8', '#ffffff', '#ffd9a8', '#cfe4ff'],
+    low: [['letter-blocks', 3.4], ['cloud-small', 3.0], ['paper-plane', 2.6], ['star-big', 2.4]],
+    big: [['cloud-house', 4.6], ['cloud-tree', 4.2], ['rocket', 2.6], ['balloon', 2.4], ['moon', 3.6], ['rainbow', 6.0], ['telescope', 2.6]],
+    small: [['letter-blocks', 3.4], ['cloud-small', 3.0], ['paper-plane', 2.6], ['star-big', 2.4], ['planet', 3.0], ['bird', 2.4], ['shooting-star', 3.4], ['airplane', 3.0], ['balloons', 2.0], ['cloud-big', 5.0]] },
+};
+const DEF = AREA_DEFS[AREA];
+const GROUND = DEF.ground;                                 // 絵の外側の地面の色（絵の端の色に合わせる）
+const pieceNames = new Set([DEF.gate[0]]);
+for (const l of (DEF.layout || [])) pieceNames.add(l[0]);
+for (const l of [...(DEF.big || []), ...(DEF.small || []), ...DEF.low]) pieceNames.add(l[0]);
+if (DEF.flag) pieceNames.add('flag-start');
 const IMG = {};
-await Promise.all(NAMES.map(async (n) => { IMG[n.replace('.webp', '')] = await loadImg(n); }));
-IMG['hero-front'] = IMG['hero-cheer'];                      // 止まった時の正面の絵。Muse の「正面の立ち姿」が届くまでは、正面を向いている「喜び」の絵で代用（届いたら、hero-front.webp を NAMES に足す）
+await Promise.all([
+  loadImg('ground-area' + AREA + '.webp').then((i) => { IMG['ground'] = i; }),
+  ...[...pieceNames].map(async (n) => { IMG[n] = await loadImg(n + '.webp'); }),
+  ...['hero-stand', 'hero-walk1', 'hero-walk2', 'hero-cheer', 'node-open', 'node-done', 'node-locked', 'star-on', 'star-off'].map(async (n) => { IMG[n] = await loadImg(n + '.webp', COMMON); }),
+]);
+IMG['hero-front'] = IMG['hero-cheer'];                      // 止まった時の絵（正面を向いた、両手を挙げた「喜び」。ユーザー決定）
 
 // ---- 道（絵の中の道の中心線）を、世界の座標の折れ線にする。下（手前）から上（奥）へ ----
 const pts = path.center.map(([u, v]) => ({ x: -GX + u * 2 * GX, z: -GZ + v * 2 * GZ })).reverse();      // 手前 → 奥
@@ -43,7 +79,7 @@ const H = createHarness({
   ground: GROUND, bounds: { x0: -GX, x1: GX, z0: -GZ, z1: GZ }, autoOpen: false,
   view: { pitch: PITCH, dist: DIST, target: [0, 0, 0] }, heroHeight: 3.2,
   light: { shadowExtent: 34, mapSize: 2048 },
-  lens: { maxBlur: Number(Q.get('blur') || 3), focusBand: 0.34 },
+  lens: { maxBlur: Number(Q.get('blur') || 3), focusBand: 0.34, haze: DEF.haze, hazeAmount: AREA === 1 ? 0.3 : 0.18 },
 });
 const { THREE } = H;
 
@@ -52,10 +88,23 @@ const { THREE } = H;
 // 巨大な絵（実機で 1億画素超）になって、iPhone で地面が真っ黒になった。そこで、harness の地面は、小さな無地にして、
 // Muse の絵は、決まった大きさの別の板に貼る（絵の解像度は、そのまま保てる）。
 H.printGround(() => {}, { ppu: 6 });
-const gTex = new THREE.Texture(IMG['ground-area1']); gTex.colorSpace = THREE.SRGBColorSpace; gTex.anisotropy = Math.min(8, H.renderer.capabilities.getMaxAnisotropy()); gTex.needsUpdate = true;
+const gTex = new THREE.Texture(IMG['ground']); gTex.colorSpace = THREE.SRGBColorSpace; gTex.anisotropy = Math.min(8, H.renderer.capabilities.getMaxAnisotropy()); gTex.needsUpdate = true;
 const gNormal = H.paper.normalMap.clone(); gNormal.repeat.set(2 * GX / 5, 2 * GZ / 5); gNormal.needsUpdate = true;
 const gPlane = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), paperMaterial({ map: gTex, normalMap: gNormal, normalScale: 0.9 }));
 gPlane.rotation.x = -Math.PI / 2; gPlane.position.set(0, 0.012, 0); gPlane.receiveShadow = true; H.scene.add(gPlane);
+// 絵の外側（縁）: 絵の端の1列を、外へ引き伸ばした紙を敷く。絵の端が、無地に突然変わらないように（遠くはぼけるので、これで十分）
+{
+  const img = IMG['ground'], iw = img.naturalWidth, ih = img.naturalHeight, M = 40;
+  const strip = (sx, sy, sw, sh, cw, ch, w, d, x, z) => {
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), paperMaterial({ map: t })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.01, z); m.receiveShadow = true; H.scene.add(m);
+  };
+  strip(0, 0, 2, ih, 32, 512, M, 2 * GZ, -GX - M / 2, 0);                  // 左
+  strip(iw - 2, 0, 2, ih, 32, 512, M, 2 * GZ, GX + M / 2, 0);              // 右
+  strip(0, 0, iw, 2, 512, 32, 2 * GX, M, 0, -GZ - M / 2);                  // 奥
+  strip(0, ih - 2, iw, 2, 512, 32, 2 * GX, M, 0, GZ + M / 2);              // 手前
+}
 
 // ---- 飾り ----
 // 背の高い飾りが、ますや星の手前（カメラ側）に立つと、その後ろの道を広く隠す（背の高さ ÷ tan(角度) だけ）。
@@ -63,7 +112,7 @@ gPlane.rotation.x = -Math.PI / 2; gPlane.position.set(0, 0.012, 0); gPlane.recei
 const NODE_PTS = NODE_S.map((s) => at(s));                  // ます1〜5（5 は、ゲートの手前）
 const hideDepth = (h) => h / Math.tan(PITCH * Math.PI / 180) + 0.5;
 const blocksNode = (cx, cz, w, h) => NODE_PTS.some((q) => Math.abs(q.x - cx) < w / 2 + 2.4 && cz > q.z - 0.6 && cz < q.z + 2.85 + hideDepth(h));   // 隠れる範囲は、飾りの後ろ（z が小さい側）へ hideDepth。ますから星の札の手前までを守る
-const LOW = [['hedge', 1.4], ['flowers', 1.0], ['tulips', 1.0], ['bush', 1.8]];
+const LOW = DEF.low.map(([n, w]) => [n, AREA === 1 ? w : w * IMG[n].naturalHeight / IMG[n].naturalWidth]);   // 隠れる時に替える、背の低い飾り（[名前, 高さ]）
 const placeLog = [];                                       // どの飾りを、ずらした／替えたか（?diag=1 で数を出す）
 const pieces = [];                                         // { h, s }（s = 道の上のどのあたりに立っているか）
 function piece(name, height, s, side, off = 0, extra = {}) {
@@ -80,7 +129,7 @@ function piece(name, height, s, side, off = 0, extra = {}) {
     if (found) { pos = found.c; moved = found.k; }
     else {                                                  // ずらしても隠す: 背の低い飾りに替える
       for (const [nm, h] of LOW) { if (!blocksNode(pos.x, pos.z, widthOf(nm, h), h)) { use = nm; hh = h; moved = -1; break; } }
-      if (moved === 0) { use = 'hedge'; hh = 1.4; moved = -1; }
+      if (moved === 0) { use = LOW[0][0]; hh = LOW[0][1]; moved = -1; }
     }
     placeLog.push({ name, moved, use });
   }
@@ -89,21 +138,25 @@ function piece(name, height, s, side, off = 0, extra = {}) {
   pieces.push({ h, s, open: false, free: !!extra.free, w: widthOf(use, hh), hgt: hh, x: pos.x, z: pos.z });
   return h;
 }
-const LAYOUT = [
-  ['house-a', 4.6, 0.05, -1, 1.6], ['tree', 5.4, 0.06, 1, 1.8], ['flowers', 1.0, 0.09, -1, 0.1], ['bush', 1.8, 0.1, 1, 0.3],
-  ['house-b', 4.6, 0.17, 1, 1.8], ['lamp', 4.6, 0.19, -1, 0.1], ['fence', 1.6, 0.21, -1, 0.9], ['sunflowers', 2.4, 0.23, 1, 0.1],
-  ['house-c', 4.6, 0.3, -1, 2.0], ['apple-tree', 5.2, 0.32, 1, 1.6], ['bench', 1.5, 0.34, 1, 0.1], ['tulips', 1.0, 0.36, -1, 0.1],
-  ['well', 3.2, 0.44, -1, 1.8], ['postbox', 2.4, 0.46, 1, 0.1], ['pine-tree', 5.6, 0.48, 1, 2.0], ['hedge', 1.4, 0.5, -1, 0.1],
-  ['brick-building', 6.4, 0.58, -1, 2.4], ['sign', 2.4, 0.56, 1, 0.1], ['fountain', 3.0, 0.62, 1, 2.0], ['flowers', 1.0, 0.6, -1, 0.1],
-  ['tree', 5.6, 0.7, -1, 2.0], ['bush', 1.8, 0.72, 1, 0.3], ['lamp', 4.6, 0.74, 1, 0.1], ['apple-tree', 5.4, 0.78, -1, 2.2],
-  ['pine-tree', 5.8, 0.82, 1, 2.4], ['hedge', 1.4, 0.84, 1, 0.1], ['house-a', 4.8, 0.9, -1, 2.4], ['house-b', 4.8, 0.92, 1, 2.6],
-];
-for (const [n, hh, s, side, off] of LAYOUT) piece(n, hh, sOf(s), side, off);
+if (DEF.layout) {
+  for (const [n, hh, s0, side, off] of DEF.layout) piece(n, hh, sOf(s0), side, off);
+} else {                                                    // 自動: 大きな飾りと小さな飾りを、道に沿って、左右交互に（K 個の位置）
+  const K = 14, hOf = ([n, w]) => w * IMG[n].naturalHeight / IMG[n].naturalWidth, offs = [1.6, 3.0, 2.0, 3.6, 1.2, 2.6];
+  for (let k = 0; k < K; k++) {
+    const s0 = 0.03 + k * 0.94 / (K - 1), side = k % 2 ? 1 : -1;
+    const big = DEF.big[k % DEF.big.length], small = DEF.small[(k * 3 + 1) % DEF.small.length];
+    piece(big[0], hOf(big), sOf(s0), side, offs[k % offs.length]);
+    piece(small[0], hOf(small), sOf(s0 + 0.012), -side, 0.2 + (k % 3) * 0.7);
+  }
+}
 // ゲート（道をまたぐ）。入口の穴を、主人公が通る
 const gp = at(NODE_S[4] + 2.1 / TOTAL);
-{ const card = imageCard(IMG['gate-area1'], { height: 8.2, paper: H.paper }); const h = H.popup(null, null, { node: card, x: gp.x, z: gp.z, height: 8.2 }); pieces.push({ h, s: NODE_S[4] - 1.4 / TOTAL, open: false }); }
-// スタートの旗
-piece('flag-start', 3.6, sOf(0.0), -1, 0.4, { free: true });
+{
+  const [gn, gw] = DEF.gate, gh = gw * IMG[gn].naturalHeight / IMG[gn].naturalWidth;
+  const card = imageCard(IMG[gn], { height: gh, paper: H.paper }); const h = H.popup(null, null, { node: card, x: gp.x, z: gp.z, height: gh });
+  pieces.push({ h, s: NODE_S[4] - 1.4 / TOTAL, open: false });
+}
+if (DEF.flag) piece('flag-start', 3.6, sOf(0.0), -1, 0.4, { free: true });   // スタートの旗（エリア1）
 
 // ---- ます（紙の円盤。地面に寝かせる）と番号・星。進み具合は、ゲーム本体の保存（wp.progress.v1）から読む ----
 const store = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -145,7 +198,7 @@ function clearNodes() {
 }
 function buildNodes() {
   for (let i = 0; i < 5; i++) {                             // ます1〜5（5 は、ゲートの手前）
-    const id = i + 1, st = nodeState(id), p = at(NODE_S[i]);
+    const id = OFF + i + 1, st = nodeState(id), p = at(NODE_S[i]);
     const mesh = flat(IMG['node-' + st], 2.5, p.x, p.z, 0.05, 'node' + id); mesh.userData.id = id; nodes.push({ id, mesh });
     if (st !== 'locked') label(String(id), p.x, p.z + 0.1, 0.07, 1.6);
     if (st === 'done') {
@@ -165,14 +218,14 @@ for (const k of ['stand', 'walk1', 'walk2', 'front']) {
   card.visible = false; hero.add(card); heroCards[k] = card;
 }
 const savedAtRaw = Number(((() => { try { return JSON.parse(store('wp.map.v1') || '{}').at; } catch (e) { return 1; } })())) || 1;
-const startStage = savedAtRaw >= 1 && savedAtRaw <= 5 ? savedAtRaw : 1;
+const startStage = savedAtRaw - OFF >= 1 && savedAtRaw - OFF <= 5 ? savedAtRaw - OFF : 1;   // state.stage は、このエリアの中の番号（1〜5）。ますの通し番号は、OFF + stage
 const state = { s: NODE_S[startStage - 1], goal: NODE_S[startStage - 1], stage: startStage, facing: 1, walking: false, t: 0, folded: false, heroOn: true, exiting: false, wasWalking: false };
 function showHero(k) { for (const n in heroCards) heroCards[n].visible = n === k; }
 showHero('front');
 
 // ---- 吹き出し「STAGE n ▶ あそぶ」（画面に重ねる。建物に隠れない）----
-const bub = document.getElementById('bub'), _bv = new THREE.Vector3();
-bub.addEventListener('click', (e) => { e.stopPropagation(); post('start', { id: state.stage }); });
+const bub = document.getElementById('bub'), _bv = new THREE.Vector3(), _bn = new THREE.Vector3();
+bub.addEventListener('click', (e) => { e.stopPropagation(); post('start', { id: OFF + state.stage }); });
 
 // ---- 動かす ----
 const SPEED = 5.3 / TOTAL;                                  // 歩く速さ（世界の長さ 5.3/秒 を、割合に直したもの）
@@ -203,16 +256,24 @@ H.onStep((time, dt) => {
   // 着いた
   if (state.wasWalking && !state.walking) {
     if (state.exiting) { state.exiting = false; state.heroOn = false; hero.visible = false; post('gate'); }
-    else post('arrived', { id: state.stage });
+    else post('arrived', { id: OFF + state.stage });
   }
   state.wasWalking = state.walking;
-  if (!state.walking && state.stageShown !== state.stage) { state.stageShown = state.stage; document.getElementById('stg').textContent = 'ステージ ' + state.stage; }
+  if (!state.walking && state.stageShown !== state.stage) { state.stageShown = state.stage; document.getElementById('stg').textContent = 'ステージ ' + (OFF + state.stage); }
   // 吹き出し（主人公の頭の上）。止まっていて、入れるますの時だけ
-  const show = state.heroOn && !state.walking && !state.exiting && unlocked(state.stage);
+  const show = state.heroOn && !state.walking && !state.exiting && unlocked(OFF + state.stage);
   if (show) {
-    _bv.set(p.x, HERO_H + 1.0, p.z).project(H.camera);
-    bub.style.left = ((_bv.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; bub.style.top = ((1 - _bv.y) / 2 * innerHeight).toFixed(0) + 'px';
-    if (bub.dataset.id !== String(state.stage)) { bub.dataset.id = String(state.stage); bub.querySelector('b').textContent = 'STAGE ' + state.stage; }
+    // 吹き出しは、主人公の横（次のますがある側の、反対側）に出す。上に出すと、次のますを隠して、タップできなくなる
+    _bv.set(p.x, HERO_H * 0.62, p.z).project(H.camera);
+    const hx = (_bv.x + 1) / 2 * innerWidth, hy = (1 - _bv.y) / 2 * innerHeight;
+    let side = 'left';                                          // left = 吹き出しが、主人公の左側
+    if (state.stage < 5) { const n = at(NODE_S[state.stage]); _bn.set(n.x, 0, n.z).project(H.camera); side = (((_bn.x + 1) / 2 * innerWidth) >= hx) ? 'left' : 'right'; }
+    else if (hx > innerWidth * 0.5) side = 'left'; else side = 'right';
+    const room = 150;                                           // 吹き出しの幅 + 余白
+    if (side === 'left' && hx - room < 6) side = 'right'; else if (side === 'right' && hx + room > innerWidth - 6) side = 'left';
+    bub.className = side;
+    bub.style.left = (side === 'left' ? hx - 52 : hx + 52).toFixed(0) + 'px'; bub.style.top = hy.toFixed(0) + 'px';
+    if (bub.dataset.id !== String(OFF + state.stage)) { bub.dataset.id = String(OFF + state.stage); bub.querySelector('b').textContent = 'STAGE ' + (OFF + state.stage); }
   }
   bub.hidden = !show;
 });
@@ -257,18 +318,19 @@ const petals = (() => {
 // ---- ボタン ----
 function go(n) {
   n = Math.max(1, Math.min(5, n));
-  if (!unlocked(n)) return false;                          // 鍵のますへは、行けない
+  if (!unlocked(OFF + n)) return false;                    // 鍵のますへは、行けない
   state.stage = n; state.goal = NODE_S[n - 1]; state.stageShown = -1; state.heroOn = true; return true;
 }
 // ますをタップした（画面のタップも、本体からのメッセージも、ここに来る）
-function tapId(id) {
+function tapId(gid) {                                       // gid = ますの通し番号
+  const id = gid - OFF;                                    // このエリアの中の番号（1〜5）
   if (!(id >= 1 && id <= 5)) return;
-  if (!unlocked(id)) { post('locked', { id }); return; }
+  if (!unlocked(gid)) { post('locked', { id: gid }); return; }
   if (state.exiting) return;
   if (!state.heroOn) {                                     // 主人公が別のエリアにいた: このますに、ぽんと現れる
     state.heroOn = true; state.stage = id; state.s = state.goal = NODE_S[id - 1]; state.stageShown = -1; state.wasWalking = true; return;
   }
-  if (id === state.stage && !state.walking) { post('start', { id }); return; }
+  if (id === state.stage && !state.walking) { post('start', { id: gid }); return; }
   go(id);
 }
 // 描画の停止と再開（harness の __papercraft: step() は、時計を止めて 1 コマ描く／resume() は、時計を再開する）
@@ -277,14 +339,18 @@ const resumeLoop = () => { try { window.__papercraft.resume(); } catch (e) { /* 
 // 本体からの指示: 進み具合を読み直し、主人公を置く（opts.at = いるステージ、-1 = このエリアにはいない / from・first = 今クリアしたステージ）
 function refresh(o = {}) {
   readProgress(); clearNodes(); buildNodes();
-  const a = Number(o.at);
+  const a = Number(o.at) - OFF;                              // このエリアの中の番号。範囲外 = 主人公は、このエリアにいない
   state.exiting = false; state.walking = false; state.wasWalking = false; state.folded = false;
   state.heroOn = a >= 1 && a <= 5;
   if (state.heroOn) { state.stage = a; state.s = state.goal = NODE_S[a - 1]; state.stageShown = -1; hero.scale.set(1, 1, 1); }
   cam.init = false;
-  if (o.from >= 1 && o.first && state.heroOn) {
-    const from = Number(o.from);
-    if (from < 5 && unlocked(from + 1)) setTimeout(() => go(from + 1), 550);
+  if (state.heroOn && o.enter) {                             // 新しいエリアの入口から、最初のますまで歩く
+    state.s = 0; state.goal = NODE_S[a - 1]; state.facing = 1; cam.init = false; state.wasWalking = true;
+    return;
+  }
+  const from = Number(o.from) - OFF;
+  if (o.from && from >= 1 && o.first && state.heroOn) {
+    if (from < 5 && unlocked(OFF + from + 1)) setTimeout(() => go(from + 1), 550);
     else if (from === 5) setTimeout(() => { state.exiting = true; state.goal = NODE_S[4] + 3.0 / TOTAL; }, 500);   // ゲートへ、歩いて入る
   }
 }
@@ -324,4 +390,4 @@ if (Q.has('diag')) {
 if (EMBED) { for (const id of ['hud']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } document.body.classList.add('embed'); }
 H.start();
 window.__map3d = { H, state, go, pieces, at, nodes, nodeState, NODE_S, placeLog, NODE_PTS, hideDepth, blocksNode, tapId, refresh };
-post('ready');
+post('ready', { area: AREA });

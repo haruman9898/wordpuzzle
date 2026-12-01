@@ -28,6 +28,8 @@ jobs:
           cp index.html style.css _site/
           cp -r js _site/js
           cp -r assets _site/assets
+          cp -r map3d _site/map3d
+          cp -r vendor _site/vendor
           cp docs/letters-preview.html _site/letters-preview.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

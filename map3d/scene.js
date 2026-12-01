@@ -9,7 +9,7 @@ const GX = 12, GZ = 23.2;                                  // 地面の絵を貼
 const GROUND = '#b9cfa0';                                  // 絵の外側の地面の色（絵の端の緑に合わせる）
 const AHEAD = Number(Q.get('ahead') || 0.3);
 const DOWN = Q.get('dir') === 'down';                     // ?dir=down: 画面の上から下へ進む（比較用。既定は、下から上）
-const PITCH = Number(Q.get('pitch') || 40), DIST = Number(Q.get('dist') || 44), LEAD = Number(Q.get('lead') || 0.07);   // カメラの角度・距離、主人公より先を見る量               // 主人公の、どれだけ先まで立っているか（道の全長に対する割合）
+const PITCH = Number(Q.get('pitch') || 40), DIST = Number(Q.get('dist') || 56), LEAD = Number(Q.get('lead') || 0.07);   // カメラの角度・距離、主人公より先を見る量               // 主人公の、どれだけ先まで立っているか（道の全長に対する割合）
 
 const loadImg = (name) => new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(() => res(i), () => res(i)); i.onerror = () => rej(new Error('load ' + name)); i.src = BASE + name; });
 const path = await (await fetch(BASE + 'path.json')).json();
@@ -35,7 +35,7 @@ const NODE_S = [0.12, 0.31, 0.5, 0.69, 0.88];              // ます1〜4 と、
 const H = createHarness({
   ground: GROUND, bounds: { x0: -GX, x1: GX, z0: -GZ, z1: GZ }, autoOpen: false,
   view: { pitch: PITCH, dist: DIST, target: [0, 0, 0] }, heroHeight: 3.2,
-  light: { shadowExtent: 26, mapSize: 2048 },
+  light: { shadowExtent: 34, mapSize: 2048 },
   lens: { maxBlur: Number(Q.get('blur') || 3), focusBand: 0.34 },
 });
 const { THREE } = H;
@@ -136,13 +136,13 @@ const petals = (() => {
   const cols = ['#ffc9d6', '#fff0c2', '#ffd9a8', '#ffffff'].map((c) => new THREE.Color(c));
   const P = [], dummy = new THREE.Object3D();
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < N; i++) { P.push({ x: (rnd() - 0.5) * 34, y: rnd() * 11, z: (rnd() - 0.5) * 30, vy: 0.5 + rnd() * 0.7, ph: rnd() * 6.28, sp: 0.6 + rnd() * 0.9, rx: rnd() * 6.28, rz: rnd() * 6.28 }); mesh.setColorAt(i, cols[i % cols.length]); }
+  for (let i = 0; i < N; i++) { P.push({ x: (rnd() - 0.5) * 44, y: rnd() * 12, z: (rnd() - 0.5) * 40, vy: 0.5 + rnd() * 0.7, ph: rnd() * 6.28, sp: 0.6 + rnd() * 0.9, rx: rnd() * 6.28, rz: rnd() * 6.28 }); mesh.setColorAt(i, cols[i % cols.length]); }
   H.scene.add(mesh);
   let t = 0;
   return { update(dt, c) {
     t += dt;
     for (let i = 0; i < N; i++) {
-      const q = P[i]; q.y -= q.vy * dt; if (q.y < 0.05) { q.y = 10 + rnd() * 2; q.x = (rnd() - 0.5) * 34; q.z = (rnd() - 0.5) * 30; }
+      const q = P[i]; q.y -= q.vy * dt; if (q.y < 0.05) { q.y = 11 + rnd() * 2; q.x = (rnd() - 0.5) * 44; q.z = (rnd() - 0.5) * 40; }
       dummy.position.set(c.x + q.x + Math.sin(t * q.sp + q.ph) * 1.1, q.y, c.z + q.z); dummy.rotation.set(q.rx + t * q.sp, 0, q.rz + t * q.sp * 0.7); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;

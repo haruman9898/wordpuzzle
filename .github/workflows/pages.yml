@@ -15,11 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # 「作る」と「公開する」を、別のジョブに分ける。同じジョブ内だと、成果物を上げた直後（1秒未満）に、
+  # deploy-pages が成果物の一覧を取りに行き、GitHub 側の反映が間に合わずに「0件」になって、失敗することがあった（2026-12-01 に連続で発生）。
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Collect site files
@@ -35,5 +34,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

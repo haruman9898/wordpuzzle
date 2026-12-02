@@ -7,7 +7,7 @@ const Q = new URLSearchParams(location.search);
 const EMBED = Q.has('embed');                              // ゲーム本体の中（iframe）で動かす時（?embed=1）。本体と、メッセージでやり取りする
 const VER = Q.get('v') || '';                              // 版（iPhone のキャッシュ対策。画像・道のデータの URL に付ける）
 const post = (evt, extra = {}) => { if (window.parent !== window) window.parent.postMessage({ wp: 'map3d', evt, ...extra }, location.origin); };
-const AREA = Math.max(1, Math.min(4, Number(Q.get('area')) || 1));   // エリア（1〜4）。ますの番号は、OFF + 1〜5
+const AREA = Math.max(1, Math.min(6, Number(Q.get('area')) || 1));   // エリア（1〜4）。ますの番号は、OFF + 1〜5
 const OFF = 5 * (AREA - 1);
 const BASE = '../assets/map/area' + AREA + '/', COMMON = '../assets/map/common/';
 const GX = 12, GZ = 35.62;                                 // 地面の絵を貼る範囲（世界の座標。x: -12〜12 / z: -35.62〜35.62。絵は 1179×3500 なので、横 24 に対して縦 71.2）
@@ -44,6 +44,14 @@ const AREA_DEFS = {
     low: [['letter-blocks', 3.4], ['cloud-small', 3.0], ['paper-plane', 2.6], ['star-big', 2.4]],
     big: [['cloud-house', 4.6], ['cloud-tree', 4.2], ['rocket', 2.6], ['balloon', 2.4], ['moon', 3.6], ['rainbow', 6.0], ['telescope', 2.6]],
     small: [['letter-blocks', 3.4], ['cloud-small', 3.0], ['paper-plane', 2.6], ['star-big', 2.4], ['planet', 3.0], ['bird', 2.4], ['shooting-star', 3.4], ['airplane', 3.0], ['balloons', 2.0], ['cloud-big', 5.0]] },
+  5: { ground: '#ea9d7d', haze: '#f5d9bd', gate: ['gate-area5', 9.0], petals: ['#ffd1a8', '#fff0c2', '#ffb4a8', '#ffffff'],
+    low: [['bench', 2.8], ['fence', 3.0], ['grass-tuft', 2.4], ['straw-hat', 2.0], ['cosmos', 2.0]],
+    big: [['windmill', 4.4], ['hill-house', 4.6], ['hill-tree', 4.8], ['sunflower-field', 4.2], ['weathervane', 2.4], ['kite', 2.2], ['sunset', 3.6], ['sunset-cloud', 4.6]],
+    small: [['bench', 2.8], ['bird', 2.0], ['cosmos', 2.0], ['fence', 3.0], ['grass-tuft', 2.4], ['picnic-basket', 2.2], ['sheep', 2.8], ['straw-hat', 2.0], ['sunflower', 1.6]] },
+  6: { ground: '#d87f48', haze: '#f0d5b0', gate: ['gate-area6', 9.0], petals: ['#e4572e', '#f0a85a', '#f4d36b', '#c7742e'],
+    low: [['leaf-pile', 3.0], ['fallen-leaves', 2.8], ['maple-leaf', 2.0], ['chestnut', 2.2], ['stump-autumn', 2.6]],
+    big: [['autumn-tree', 5.0], ['ginkgo-tree', 5.0], ['persimmon-tree', 5.0], ['mushroom-house', 4.2], ['scarecrow', 3.2], ['pumpkin', 3.0], ['acorn-big', 2.4], ['swing', 3.6]],
+    small: [['chestnut', 2.2], ['fallen-leaves', 2.8], ['hedgehog', 2.6], ['leaf-pile', 3.0], ['maple-leaf', 2.0], ['squirrel', 2.6], ['stump-autumn', 2.6], ['nut-basket', 2.4], ['mushroom-brown', 2.4], ['pumpkin', 2.4]] },
 };
 const DEF = AREA_DEFS[AREA];
 const GROUND = DEF.ground;                                 // 絵の外側の地面の色（絵の端の色に合わせる）
@@ -165,7 +173,8 @@ const readProgress = () => { try { progress = JSON.parse(store('wp.progress.v2')
 readProgress();
 const stars = (id) => Number(progress[id]) || 0;
 const unlockedAll = () => store('wp.unlockAll') === '1';
-const unlocked = (id) => id <= 1 || stars(id - 1) >= 1 || unlockedAll();
+let lockFrom = 0;                                           // 無料版の壁: この番号から先は、鍵（0 = 壁なし。本体が、refresh で知らせる）
+const unlocked = (id) => (!lockFrom || id < lockFrom) && (id <= 1 || stars(id - 1) >= 1 || unlockedAll());
 const nodeState = (id) => (!unlocked(id) ? 'locked' : stars(id) > 0 ? 'done' : 'open');
 const texOf = (img) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const nodeObjs = [];                                        // ます・番号・星・札のメッシュ（進み具合が変わったら、作り直す）
@@ -364,7 +373,7 @@ const pauseLoop = () => { try { window.__papercraft.step(0.001); } catch (e) { /
 const resumeLoop = () => { try { window.__papercraft.resume(); } catch (e) { /* なければ、そのまま */ } };
 // 本体からの指示: 進み具合を読み直し、主人公を置く（opts.at = いるステージ、-1 = このエリアにはいない / from・first = 今クリアしたステージ）
 function refresh(o = {}) {
-  state.nextOpen = !!o.nextOpen;
+  state.nextOpen = !!o.nextOpen; lockFrom = Number(o.lockFrom) || 0;
   readProgress(); clearNodes(); buildNodes();
   const a = Number(o.at) - OFF;                              // このエリアの中の番号。範囲外 = 主人公は、このエリアにいない
   state.exiting = false; state.walking = false; state.wasWalking = false; state.folded = false;

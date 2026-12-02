@@ -311,3 +311,17 @@ html[data-area="4"] #pbgTop{background-image:url(assets/play/area4-top.webp)} ht
 #combo:not(:empty){display:inline-block;background:var(--label);border:2.5px solid var(--label-line);border-radius:16px;box-shadow:0 2px 0 var(--label-sh);padding:0 12px;min-height:0}
 /* パーツの切り口（薄い白い縁）。濃い背景でも、輪郭が立つ */
 #board .pedge{fill:none;stroke:#fff;stroke-opacity:.85;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== proto5-k: 単語カード（テープで貼った紙）と、パーツ置き場（紙のトレイ） ===== */
+:root{--tape:#f3d36b}
+html[data-area="1"]{--tape:#f3d36b} html[data-area="2"]{--tape:#f0a9b8} html[data-area="3"]{--tape:#8ecbe0} html[data-area="4"]{--tape:#f0a9b8}
+#board .wcard-sh2{fill:rgba(91,59,44,.10)}
+#board .wcard-sh{fill:rgba(91,59,44,.12)}
+#board .wcard{fill:var(--wcard);stroke:rgba(91,59,44,.28);stroke-width:1.5}
+#board .tape{fill:var(--tape);fill-opacity:.86;stroke:rgba(91,59,44,.2);stroke-width:1}
+#board .tape-hi{fill:#fff;fill-opacity:.3}
+#board .wtray,#board .wcardg{pointer-events:none}
+#board .wtray-base{fill:rgba(255,250,240,.34)}
+#board .wtray-shade{fill:url(#trayShade)}
+#board .wtray-lip{fill:none;stroke:rgba(255,255,255,.55);stroke-width:2}
+#board .wtray-edge{fill:none;stroke:rgba(91,59,44,.38);stroke-width:2.5}

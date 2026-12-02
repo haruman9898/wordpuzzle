@@ -52,7 +52,7 @@ const AREA_DEFS = {
     low: [['leaf-pile', 3.0], ['fallen-leaves', 2.8], ['maple-leaf', 2.0], ['chestnut', 2.2], ['stump-autumn', 2.6]],
     big: [['autumn-tree', 5.0], ['ginkgo-tree', 5.0], ['persimmon-tree', 5.0], ['mushroom-house', 4.2], ['scarecrow', 3.2], ['pumpkin', 3.0], ['acorn-big', 2.4], ['swing', 3.6]],
     small: [['chestnut', 2.2], ['fallen-leaves', 2.8], ['hedgehog', 2.6], ['leaf-pile', 3.0], ['maple-leaf', 2.0], ['squirrel', 2.6], ['stump-autumn', 2.6], ['nut-basket', 2.4], ['mushroom-brown', 2.4], ['pumpkin', 2.4]] },
-  7: { ground: '#d9dde0', haze: '#e8eef2', gate: ['gate-area7', 8.0], petals: ['#ffffff', '#e3f1ff', '#cfe4ff', '#fff6d6'],
+  7: { ground: '#d7e1e6', haze: '#e8eef2', gate: ['gate-area7', 8.0], petals: ['#ffffff', '#e3f1ff', '#cfe4ff', '#fff6d6'],
     low: [['sled', 3.2], ['snowballs', 2.4], ['ice-lake', 3.6], ['mittens', 2.4], ['knit-hat', 2.2]],
     big: [['snow-house', 4.4], ['snow-tree', 4.6], ['snowy-pine', 4.4], ['kamakura', 4.2], ['snowman', 3.2], ['snow-lantern', 2.6], ['penguin', 2.8], ['polar-bear', 3.6]],
     small: [['ice-crystal', 2.2], ['snowballs', 2.4], ['snow-rabbit', 1.8], ['snow-sign', 2.4], ['knit-hat', 2.2], ['mittens', 2.4], ['mug', 2.0], ['sled', 3.2], ['penguin', 2.4], ['ice-lake', 4.0]] },

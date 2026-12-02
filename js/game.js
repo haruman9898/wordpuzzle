@@ -139,7 +139,7 @@
     var poolTop = wordArea + 30, poolBottom = H - safeB - 16;
     var specs = [];
     letters.forEach(function (L) { L.parts.forEach(function (pt, pi) { specs.push(pieceSpec(pt, L.boxes[pi])); }); });
-    var decoys = makeDecoys(letters, (opts && opts.decoys) || 0);   // お邪魔パーツ（置き場の分も、先に数えておく）
+    var decoys = makeDecoys(letters, (opts && opts.decoys) || 0, !!(opts && opts.similar));   // お邪魔パーツ（置き場の分も、先に数えておく）
     decoys.forEach(function (dc) { specs.push(dc.spec); });
     var layout = null;
     for (var guard = 0; guard < 14 && !layout; guard++) { layout = packPieces(specs, s, sw, poolTop, poolBottom, 6); if (!layout) s *= 0.95; }
@@ -215,13 +215,19 @@
   // お邪魔パーツ: そのワードに使わない型から選ぶ（どの枠にもはまらない）。形は、その型を使う別の文字の形を借りる
   // 使わない型でも、単語の中にある文字そのものの形（O・P・F・D）になるものは除く。
   // 見た目が正しい文字なのに、置くとミスになってしまうため（形が合えば正解、のルールに合わせる）
-  function makeDecoys(letters, n) {
+  // 似た形の型（「似た形のお邪魔」のステージで、お邪魔に選ぶ。向きだけ違う弧、長さだけ違う線など）
+  var SIMILAR = { I: ['L', 'J'], C: ['D', 'J', 'O'], V: ['L'], L: ['F', 'J', 'I'], D: ['C', 'O', 'P'], O: ['C', 'D'], P: ['D', 'F', 'C'], F: ['L', 'P'], J: ['C', 'L', 'I'] };
+  // お邪魔パーツ: その単語に使わない型から選ぶ（どの枠にも入らない）。similar = true なら、使っている型に似た型を優先。false なら、似た型を避ける
+  function makeDecoys(letters, n, similar) {
     var used = {}, all = ['I', 'C', 'V', 'L', 'D', 'O', 'P', 'F', 'J'], out = [];
     letters.forEach(function (L) { L.parts.forEach(function (pt) { used[pt.t] = true; }); if ('OPFD'.indexOf(L.ch) >= 0) used[L.ch] = true; });
     var free = all.filter(function (t) { return !used[t]; });
     if (!free.length) return out;
+    var near = {}; Object.keys(used).forEach(function (u) { (SIMILAR[u] || []).forEach(function (t) { near[t] = true; }); });
+    var like = free.filter(function (t) { return near[t]; }), unlike = free.filter(function (t) { return !near[t]; });
+    var prefer = similar ? (like.length ? like : free) : (unlike.length ? unlike : free);
     for (var i = 0; i < n; i++) {
-      var t = free[(i + Math.floor(Math.random() * free.length)) % free.length], src = [];
+      var t = prefer[(i + Math.floor(Math.random() * prefer.length)) % prefer.length], src = [];
       Object.keys(WP.LETTERS).forEach(function (ch) { WP.LETTERS[ch].forEach(function (pt) { if (pt.t === t) src.push(pt); }); });
       var part = src[Math.floor(Math.random() * src.length)];
       out.push({ type: t, part: part, spec: pieceSpec(part, bboxOf(part.d)) });

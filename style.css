@@ -298,6 +298,9 @@ html[data-area="1"] #pbgTop{background-image:url(assets/play/area1-top.webp)} ht
 html[data-area="2"] #pbgTop{background-image:url(assets/play/area2-top.webp)} html[data-area="2"] #pbgMid{background-image:url(assets/play/area2-mid.webp)} html[data-area="2"] #pbgBot{background-image:url(assets/play/area2-bot.webp)}
 html[data-area="3"] #pbgTop{background-image:url(assets/play/area3-top.webp)} html[data-area="3"] #pbgMid{background-image:url(assets/play/area3-mid.webp)} html[data-area="3"] #pbgBot{background-image:url(assets/play/area3-bot.webp)}
 html[data-area="4"] #pbgTop{background-image:url(assets/play/area4-top.webp)} html[data-area="4"] #pbgMid{background-image:url(assets/play/area4-mid.webp)} html[data-area="4"] #pbgBot{background-image:url(assets/play/area4-bot.webp)}
+html[data-area="5"] #pbgTop{background-image:url(assets/play/area5-top.webp)} html[data-area="5"] #pbgMid{background-image:url(assets/play/area5-mid.webp)} html[data-area="5"] #pbgBot{background-image:url(assets/play/area5-bot.webp)}
+html[data-area="6"] #pbgTop{background-image:url(assets/play/area6-top.webp)} html[data-area="6"] #pbgMid{background-image:url(assets/play/area6-mid.webp)} html[data-area="6"] #pbgBot{background-image:url(assets/play/area6-bot.webp)}
+html[data-area="7"] #pbgTop{background-image:url(assets/play/area7-top.webp)} html[data-area="7"] #pbgMid{background-image:url(assets/play/area7-mid.webp)} html[data-area="7"] #pbgBot{background-image:url(assets/play/area7-bot.webp)}
 #top,#strip,#stage{position:relative;z-index:1}
 /* 紙ラベル（立体マップの上のバーと同じ作り: クリーム色の紙に、茶色の縁、下に影）。背景が濃くても、文字が読める */
 :root{--label:#fffaf0;--label-line:#5b3b2c;--label-sh:rgba(91,59,44,.22);--label-ink:#3a2a1c}
@@ -314,7 +317,7 @@ html[data-area="4"] #pbgTop{background-image:url(assets/play/area4-top.webp)} ht
 
 /* ===== proto5-k: 単語カード（テープで貼った紙）と、パーツ置き場（紙のトレイ） ===== */
 :root{--tape:#f3d36b}
-html[data-area="1"]{--tape:#f3d36b} html[data-area="2"]{--tape:#f0a9b8} html[data-area="3"]{--tape:#8ecbe0} html[data-area="4"]{--tape:#f0a9b8}
+html[data-area="1"]{--tape:#f3d36b} html[data-area="2"]{--tape:#f0a9b8} html[data-area="3"]{--tape:#8ecbe0} html[data-area="4"]{--tape:#f0a9b8} html[data-area="5"]{--tape:#f0a9b8} html[data-area="6"]{--tape:#f3b27a} html[data-area="7"]{--tape:#8ecbe0}
 #board .wcard-sh2{fill:rgba(91,59,44,.10)}
 #board .wcard-sh{fill:rgba(91,59,44,.12)}
 #board .wcard{fill:var(--wcard);stroke:rgba(91,59,44,.28);stroke-width:1.5}
@@ -367,3 +370,11 @@ html[data-area="1"]{--tape:#f3d36b} html[data-area="2"]{--tape:#f0a9b8} html[dat
 #scrBook #btnBookBack{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;color:#5b3b2c;border:2.5px solid #5b3b2c;border-radius:16px;font-weight:900;padding:10px 26px;box-shadow:0 3px 0 rgba(91,59,44,.35)}
 #bookDetail{background:rgba(74,47,34,.72)}
 .bdcard{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;border:3px solid #5b3b2c;box-shadow:0 8px 0 rgba(91,59,44,.4)}
+
+/* ===== proto5-o: 無料版の終わり（ステージ26〜は有料）の案内 ===== */
+#paywall{position:absolute;inset:0;z-index:30;background:rgba(74,47,34,.7);display:flex;align-items:center;justify-content:center}
+#paywall[hidden]{display:none}
+#paywall .card{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;border:3px solid #5b3b2c;box-shadow:0 8px 0 rgba(91,59,44,.4);color:#5b3b2c}
+#paywall .card .note{color:#8a6a55}
+#paywall button.big{background:#f26b50 url(assets/ui/paper-coral.webp) center/200px;border:3px solid #5b3b2c;margin-top:8px}
+html:not(.dev) .devonly{display:none}

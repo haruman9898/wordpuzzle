@@ -10,17 +10,16 @@ async function waitState(p, want, ms=8000){ const t=Date.now(); while(Date.now()
   const d = await p.evaluate(()=>WP.STAGES.slice(5).map(st=>{ let bad=0; for(let i=0;i<300;i++){ const w=WP.drawWords(st,[]); const t=w.reduce((a,x)=>a+WP.partsOf(x),0);
     if(w.length!==st.words||new Set(w).size!==w.length||t<st.band[0]||t>st.band[1]) bad++;
     w.forEach((x,k)=>{ const r=st.lens.slice().sort((a,b)=>a[0]-b[0]); }); }
-    return {id:st.id,bad,decoys:st.decoys,p3:st.pace3,p2:st.pace2}; }));
+    return {id:st.id,bad,decoys:st.decoys}; }));
   d.forEach(x=>ok(x.bad===0&&x.decoys<=5,'stage '+x.id+': 300 draws in band, distinct; decoys '+x.decoys+' <= 5'));
-  ok(d.every((x,i)=>i===0||x.p3<d[i-1].p3),'pace3 decreases with the stage');
   // ⭐: ペース × パーツ数
-  const sb = await p.evaluate(()=>{ const s=WP.STAGES[5]; return [WP.starsFor(s,40*s.pace3,40),WP.starsFor(s,40*s.pace3+.01,40),WP.starsFor(s,40*s.pace2,40),WP.starsFor(s,40*s.pace2+.01,40)]; });
-  ok(sb.join()==='3,2,2,1','stars by pace*parts: '+sb);
-  // 図鑑: 206語、タブ
-  ok(await p.evaluate(()=>WP.book.all.length)===206,'book has 206 words');
-  ok(await p.evaluate(()=>WP.CATEGORIES.reduce((a,c)=>a+c.words.length,0))===206,'categories add up to 206');
+  const sb = await p.evaluate(()=>{ const s=WP.STAGES[5]; return [WP.starsFor(s,22.75),WP.starsFor(s,22.76),WP.starsFor(s,29.75),WP.starsFor(s,29.76)]; });
+  ok(sb.join()==='3,2,2,1','stars by remaining time share (35% / 15% of the limit): '+sb);
+  // 図鑑: 222語、タブ
+  ok(await p.evaluate(()=>WP.book.all.length)===222,'book has 222 words');
+  ok(await p.evaluate(()=>WP.CATEGORIES.reduce((a,c)=>a+c.words.length,0))===222,'categories add up to 222');
   // 各ステージを開始して、置き場の重なりと全パーツの大きさを検査
-  for (const id of [6,10,12,14,16,17,18,19,20]) {
+  for (const id of [6,10,12,14,16,17,18,19,20,25,33,44,46,48,50]) {
     await p.evaluate((i)=>WP.flow.goSelect(),id); await p.evaluate((i)=>WP.map.start(i),id);
     ok(await waitState(p,'play',9000),'stage '+id+' reaches play');
     const st = await state(p); const ps = st.pieces;

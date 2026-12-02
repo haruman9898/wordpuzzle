@@ -22,7 +22,10 @@
     area1: { id: 'area1', vars: mk({ '--bg1': '#e3e9db', '--bg2': '#dde4d2' }) },
     area2: { id: 'area2', vars: mk({ '--bg1': '#568668', '--bg2': '#48765a' }) },
     area3: { id: 'area3', vars: mk({ '--bg1': '#ece9e5', '--bg2': '#e9e6e1' }) },
-    area4: { id: 'area4', vars: mk({ '--bg1': '#afc6e4', '--bg2': '#9eb9dc' }) }
+    area4: { id: 'area4', vars: mk({ '--bg1': '#afc6e4', '--bg2': '#9eb9dc' }) },
+    area5: { id: 'area5', vars: mk({ '--bg1': '#f2e4d1', '--bg2': '#eddfc9' }) },
+    area6: { id: 'area6', vars: mk({ '--bg1': '#ede6d7', '--bg2': '#e9e1cf' }) },
+    area7: { id: 'area7', vars: mk({ '--bg1': '#e4eaec', '--bg2': '#dce5e6' }) }
   };
   function bgOf(id) { return AREA_BG[id] || BG[0]; }
 
@@ -107,6 +110,7 @@
   function applyAll() { applyBg('cream'); applyPal(S.eq.pal, curBg); }
   // プレイするステージのエリア（1〜4）を決める。背景の絵（CSS の data-area）と、文字の色の調整が、これに合わせて変わる
   function setArea(k) {
+    k = ((k - 1) % 7) + 1;                                   // 背景の絵は、7エリアぶん。エリア8以降は、くり返す（仮）
     var id = 'area' + k; if (!AREA_BG[id]) { curBg = 'cream'; document.documentElement.removeAttribute('data-area'); applyPal(S.eq.pal, curBg); return; }
     curBg = id; document.documentElement.setAttribute('data-area', String(k)); applyPal(S.eq.pal, id);
   }
@@ -162,7 +166,7 @@
     state: function () { return JSON.parse(JSON.stringify(S)); },
     effective: effective, floor: function () { return FLOOR; },
     refresh: function () { var el = $('#scrShop'); if (el && !el.hidden) render(); },
-    data: function () { return { bg: [BG[0]].concat([1, 2, 3, 4].map(function (k) { return AREA_BG['area' + k]; })).map(function (i) { return { id: i.id, vars: i.vars }; }), pal: PAL.map(function (i) { return { id: i.id, colors: i.colors }; }) }; },
+    data: function () { return { bg: [BG[0]].concat([1, 2, 3, 4, 5, 6, 7].map(function (k) { return AREA_BG['area' + k]; })).map(function (i) { return { id: i.id, vars: i.vars }; }), pal: PAL.map(function (i) { return { id: i.id, colors: i.colors }; }) }; },
     items: function () { return { pal: PAL.map(function (i) { return i.id; }) }; },
     reset: function () { WP.store.set(KEY, '{}'); S = load(); applyAll(); render(); }
   };

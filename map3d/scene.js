@@ -7,7 +7,7 @@ const Q = new URLSearchParams(location.search);
 const EMBED = Q.has('embed');                              // ゲーム本体の中（iframe）で動かす時（?embed=1）。本体と、メッセージでやり取りする
 const VER = Q.get('v') || '';                              // 版（iPhone のキャッシュ対策。画像・道のデータの URL に付ける）
 const post = (evt, extra = {}) => { if (window.parent !== window) window.parent.postMessage({ wp: 'map3d', evt, ...extra }, location.origin); };
-const AREA = Math.max(1, Math.min(6, Number(Q.get('area')) || 1));   // エリア（1〜4）。ますの番号は、OFF + 1〜5
+const AREA = Math.max(1, Math.min(10, Number(Q.get('area')) || 1));   // エリア（1〜4）。ますの番号は、OFF + 1〜5
 const OFF = 5 * (AREA - 1);
 const BASE = '../assets/map/area' + AREA + '/', COMMON = '../assets/map/common/';
 const GX = 12, GZ = 35.62;                                 // 地面の絵を貼る範囲（世界の座標。x: -12〜12 / z: -35.62〜35.62。絵は 1179×3500 なので、横 24 に対して縦 71.2）
@@ -52,6 +52,22 @@ const AREA_DEFS = {
     low: [['leaf-pile', 3.0], ['fallen-leaves', 2.8], ['maple-leaf', 2.0], ['chestnut', 2.2], ['stump-autumn', 2.6]],
     big: [['autumn-tree', 5.0], ['ginkgo-tree', 5.0], ['persimmon-tree', 5.0], ['mushroom-house', 4.2], ['scarecrow', 3.2], ['pumpkin', 3.0], ['acorn-big', 2.4], ['swing', 3.6]],
     small: [['chestnut', 2.2], ['fallen-leaves', 2.8], ['hedgehog', 2.6], ['leaf-pile', 3.0], ['maple-leaf', 2.0], ['squirrel', 2.6], ['stump-autumn', 2.6], ['nut-basket', 2.4], ['mushroom-brown', 2.4], ['pumpkin', 2.4]] },
+  7: { ground: '#d9dde0', haze: '#e8eef2', gate: ['gate-area7', 8.0], petals: ['#ffffff', '#e3f1ff', '#cfe4ff', '#fff6d6'],
+    low: [['sled', 3.2], ['snowballs', 2.4], ['ice-lake', 3.6], ['mittens', 2.4], ['knit-hat', 2.2]],
+    big: [['snow-house', 4.4], ['snow-tree', 4.6], ['snowy-pine', 4.4], ['kamakura', 4.2], ['snowman', 3.2], ['snow-lantern', 2.6], ['penguin', 2.8], ['polar-bear', 3.6]],
+    small: [['ice-crystal', 2.2], ['snowballs', 2.4], ['snow-rabbit', 1.8], ['snow-sign', 2.4], ['knit-hat', 2.2], ['mittens', 2.4], ['mug', 2.0], ['sled', 3.2], ['penguin', 2.4], ['ice-lake', 4.0]] },
+  8: { ground: '#99c759', haze: '#e6f0c8', gate: ['gate-area8', 8.0], petals: ['#ffb3c8', '#ffd9e8', '#fff0c2', '#ffffff'],
+    low: [['flower-bed', 3.2], ['flower-fence', 3.2], ['planter', 3.0], ['ladybug', 1.6], ['pansy', 2.0]],
+    big: [['sakura-tree', 5.0], ['sakura-house', 4.6], ['tulip-house', 3.8], ['flower-shop', 4.2], ['flower-clock', 3.4], ['flower-tunnel', 4.0], ['dandelion', 2.4], ['flower-pot', 2.6]],
+    small: [['bee', 1.8], ['butterfly', 2.2], ['dandelion', 2.2], ['flower-bed', 3.2], ['flower-fence', 3.2], ['ladybug', 1.6], ['pansy', 2.0], ['planter', 3.0], ['tulip', 2.2], ['watering-can', 2.0]] },
+  9: { ground: '#1581b4', haze: '#a9b8e6', gate: ['gate-area9', 8.4], petals: ['#fff3a8', '#ffffff', '#ffd9a8', '#cfe4ff'],
+    low: [['cloud-sea', 4.0], ['mountain-pond', 4.0], ['fireflies', 2.6], ['summit-flag', 2.6], ['star-flower', 1.8]],
+    big: [['mountain-hut', 4.4], ['mountain-pine', 4.2], ['starry-tree', 4.6], ['star-tower', 2.4], ['cable-car', 2.6], ['telescope', 2.6], ['glow-mushroom', 3.4], ['owl', 2.6], ['campfire', 2.6]],
+    small: [['cloud-sea', 4.0], ['crescent-moon', 2.6], ['fireflies', 2.6], ['mountain-pond', 4.0], ['shooting-star', 3.0], ['star-flower', 1.8], ['star-lantern', 1.8], ['summit-flag', 2.6], ['owl', 2.4]] },
+  10: { ground: '#53b8da', haze: '#cfe9f7', gate: ['gate-area10', 9.5], petals: ['#ffc9d6', '#cfeeff', '#fff0c2', '#e3d4ff'],
+    low: [['rainbow-bridge', 4.4], ['crown', 2.4], ['flags', 3.6], ['treasure-chest', 2.6], ['bubbles', 2.6]],
+    big: [['castle', 4.8], ['rainbow-house', 4.4], ['rainbow-tree', 4.8], ['rainbow-waterfall', 3.6], ['rainbow-flower', 3.0], ['unicorn', 3.2], ['balloons', 2.6], ['rainbow-arch', 5.0], ['star-wand', 1.8]],
+    small: [['bird', 2.2], ['bubbles', 2.6], ['crown', 2.4], ['fireworks', 3.0], ['flags', 3.6], ['rainbow-bridge', 4.4], ['sun-cloud', 3.2], ['treasure-chest', 2.6], ['rainbow-flower', 2.4], ['balloons', 2.2]] },
 };
 const DEF = AREA_DEFS[AREA];
 const GROUND = DEF.ground;                                 // 絵の外側の地面の色（絵の端の色に合わせる）

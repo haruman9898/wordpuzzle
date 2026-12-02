@@ -32,7 +32,7 @@
   // ---- 立体マップ（iframe: map3d/index.html?embed=1&area=N）。1つの iframe を、エリアごとに読み替える（メモリを、1エリア分に抑える） ----
   var scr = $('#scrSelect');
   var M3 = { frame: $('#map3dFrame'), ready: false, loading: false, failed: false, on: false, area: 0, onReady: null, timer: 0 };
-  var AREAS_3D = { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true };   // 3D の絵がそろっているエリア
+  var AREAS_3D = { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 9: true, 10: true };   // 3D の絵がそろっているエリア
   var USE3D = (function () {                           // ?map3d=0 で切る / ?map3d=1 で戻す（保存される）。WebGL がない端末は、使わない
     var q = (location.search.match(/[?&]map3d=(\w+)/) || [])[1]; if (q === '0' || q === '1') WP.store.set('wp.map3d', q);
     if (WP.store.get('wp.map3d', '1') === '0') return false;

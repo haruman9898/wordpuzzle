@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """地面の絵から、道の中心線を取り出す（道が、明るいクリーム色で、周りの色と、はっきり違う絵用。エリア5・6）。
-使い方:  python3 tools/extract_road_cream.py <地面の絵> <出力する path.json> [<確認用の画像.png>] [B/R の下限 G/R の下限]
+使い方:  python3 tools/extract_road_cream.py <地面の絵> <出力する path.json> [<確認用の画像.png>] [B/R の下限 G/R の下限 | rgb=R,G,B,許容差]
+        （rgb=... を付けると、その色に近い画素を道とする。白や灰色の道・色の比では分けられない時用。エリア7・8）
 やり方: 「青 ÷ 赤」と「緑 ÷ 赤」が大きい（= 白っぽい・クリーム色）画素を道とみなし、細い部分（枠線・小さな葉）を削り、
         上下の端に届く、いちばん大きな塊を、道とする。行ごとの中心と幅から、path.json（extract_road.py と同じ形）を出す。"""
 import json, sys
@@ -38,14 +39,20 @@ def largest_spanning(mask):
 
 def main():
     src, dst = sys.argv[1], sys.argv[2]
-    prev = sys.argv[3] if len(sys.argv) > 3 and not sys.argv[3].replace('.', '').isdigit() else None
-    nums = [float(a) for a in sys.argv[3:] if a.replace('.', '').isdigit()]
+    rgb = [a for a in sys.argv[3:] if a.startswith('rgb=')]
+    rest = [a for a in sys.argv[3:] if not a.startswith('rgb=')]
+    prev = rest[0] if rest and not rest[0].replace('.', '').isdigit() else None
+    nums = [float(a) for a in rest if a.replace('.', '').isdigit()]
     br, gr = (nums + [0.64, 0.82])[:2]
     im = Image.open(src).convert('RGB'); W, H = im.size
     sw, sh = 196, int(round(196 * H / W))
     a = np.asarray(im.resize((sw, sh), Image.LANCZOS)).astype(float)
     R = np.maximum(a[..., 0], 1)
-    m = (a[..., 2] / R > br) & (a[..., 1] / R > gr) & (a[..., 0] > 200)
+    if rgb:
+        r, g, b_, tol = [float(v) for v in rgb[0][4:].split(',')]
+        m = np.sqrt((a[..., 0] - r) ** 2 + (a[..., 1] - g) ** 2 + (a[..., 2] - b_) ** 2) < tol
+    else:
+        m = (a[..., 2] / R > br) & (a[..., 1] / R > gr) & (a[..., 0] > 200)
     m = dilate(erode(m, 2), 2)                                   # 細い部分を削る
     comp = largest_spanning(m)
     if comp is None: sys.exit('道が見つかりません（しきい値を変えてください）')

@@ -25,7 +25,10 @@
     area4: { id: 'area4', vars: mk({ '--bg1': '#afc6e4', '--bg2': '#9eb9dc' }) },
     area5: { id: 'area5', vars: mk({ '--bg1': '#f2e4d1', '--bg2': '#eddfc9' }) },
     area6: { id: 'area6', vars: mk({ '--bg1': '#ede6d7', '--bg2': '#e9e1cf' }) },
-    area7: { id: 'area7', vars: mk({ '--bg1': '#e4eaec', '--bg2': '#dce5e6' }) }
+    area7: { id: 'area7', vars: mk({ '--bg1': '#e4eaec', '--bg2': '#dce5e6' }) },
+    area8: { id: 'area8', vars: mk({ '--bg1': '#f3e2d7', '--bg2': '#f0ddd2' }) },
+    area9: { id: 'area9', vars: mk({ '--bg1': '#eee4e2', '--bg2': '#e8dedd' }) },
+    area10: { id: 'area10', vars: mk({ '--bg1': '#ddeaea', '--bg2': '#d5e5e4' }) }
   };
   function bgOf(id) { return AREA_BG[id] || BG[0]; }
 
@@ -110,7 +113,7 @@
   function applyAll() { applyBg('cream'); applyPal(S.eq.pal, curBg); }
   // プレイするステージのエリア（1〜4）を決める。背景の絵（CSS の data-area）と、文字の色の調整が、これに合わせて変わる
   function setArea(k) {
-    k = ((k - 1) % 7) + 1;                                   // 背景の絵は、7エリアぶん。エリア8以降は、くり返す（仮）
+    k = ((k - 1) % 10) + 1;                                  // 背景の絵は、全10エリアぶん
     var id = 'area' + k; if (!AREA_BG[id]) { curBg = 'cream'; document.documentElement.removeAttribute('data-area'); applyPal(S.eq.pal, curBg); return; }
     curBg = id; document.documentElement.setAttribute('data-area', String(k)); applyPal(S.eq.pal, id);
   }
@@ -166,7 +169,7 @@
     state: function () { return JSON.parse(JSON.stringify(S)); },
     effective: effective, floor: function () { return FLOOR; },
     refresh: function () { var el = $('#scrShop'); if (el && !el.hidden) render(); },
-    data: function () { return { bg: [BG[0]].concat([1, 2, 3, 4, 5, 6, 7].map(function (k) { return AREA_BG['area' + k]; })).map(function (i) { return { id: i.id, vars: i.vars }; }), pal: PAL.map(function (i) { return { id: i.id, colors: i.colors }; }) }; },
+    data: function () { return { bg: [BG[0]].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (k) { return AREA_BG['area' + k]; })).map(function (i) { return { id: i.id, vars: i.vars }; }), pal: PAL.map(function (i) { return { id: i.id, colors: i.colors }; }) }; },
     items: function () { return { pal: PAL.map(function (i) { return i.id; }) }; },
     reset: function () { WP.store.set(KEY, '{}'); S = load(); applyAll(); render(); }
   };

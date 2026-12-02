@@ -70,6 +70,7 @@
     run = { st: st, words: words, parts: words.reduce(function (a, w) { return a + WP.partsOf(w); }, 0), idx: 0, limit: st.limit, bonus: 0, elapsed: 0, running: false, last: 0, warned: false, coins: 0 };
     var g = gen;
     WP.map.setAt(id);                      // 主人公の位置（地図に戻った時の、立ち位置）
+    if (WP.shop && WP.shop.setArea) WP.shop.setArea(Math.ceil(id / 5));   // プレイ画面の背景と、文字の色を、このステージのエリアに合わせる
     setState('intro'); showScreen(null);
     stageLabel.textContent = 'STAGE ' + st.id;
     strip.classList.remove('free'); strip.classList.remove('warn');
@@ -179,6 +180,7 @@
   // ---- 開発用: タイマーなしで単語だけ遊ぶ ----
   function freePlay() {
     stop(); setState('free'); showScreen(null);
+    if (WP.shop && WP.shop.setArea) WP.shop.setArea(1);
     stageLabel.textContent = 'FREE'; strip.classList.add('free'); dotsEl.innerHTML = '';
     WP.game.show(WP.game.pickWord(), { animate: false });
   }

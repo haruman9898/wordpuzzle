@@ -1,4 +1,4 @@
-// 着せ替え（背景・文字の色）と、?dev=1 の切り替え
+// 着せ替え（文字の色。背景の着せ替えは廃止）と、エリア別のプレイ画面の背景、?dev=1 の切り替え
 const {launch,state,fitOne} = require('./lib.js');
 const OUT = process.env.OUT || '/tmp', BASE = process.env.URL||'http://localhost:8123';
 const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
@@ -23,30 +23,22 @@ const actText = p => p.evaluate(()=>({t:document.querySelector('#btnShopAct').te
   await p.evaluate(()=>{ WP.shop.reset(); WP.fx.resetCoins(); WP.fx.addCoins(100); });
   await p.click('#btnTitleShop'); await p.waitForTimeout(200);
   ok(await p.evaluate(()=>WP.flow.state())==='shop','shop opens from the title');
-  ok(await p.evaluate(()=>document.querySelectorAll('#shopList .shopitem').length)===5,'5 backgrounds listed');
-  let a = await actText(p); ok(a.d && a.t.includes('つかっている'),'default background is equipped (button disabled)');
-  await p.screenshot({path:OUT+'/h1_shop_bg.png'});
-  await p.click('.shopitem[data-id="sky"]'); a = await actText(p);
-  ok(!a.d && a.t.includes('30'),'sky costs 30 and can be bought ('+a.t+')');
-  await p.click('#btnShopAct'); await p.waitForTimeout(200);
-  ok(await coins(p)===70,'30 coins spent (70 left)');
-  ok((await css(p,'--bg1'))==='#e8f4ff','sky background is applied');
-  ok((await p.evaluate(()=>WP.shop.state().eq.bg))==='sky','sky is saved as equipped');
-  await p.click('.shopitem[data-id="night"]'); a = await actText(p);
-  ok(a.d && a.m.includes('あと 50'),'not enough coins for night: disabled with a message ('+a.m+')');
-  await p.click('#btnShopAct',{force:true}).catch(()=>{});
-  ok(await coins(p)===70 && (await p.evaluate(()=>WP.shop.state().own.bg.indexOf('night')))<0,'nothing bought when coins are short');
-  await p.click('.shopitem[data-id="cream"]'); a = await actText(p);
-  ok(!a.d && a.t==='つかう','owned items can be re-equipped for free');
-  await p.click('#btnShopAct'); await p.waitForTimeout(150);
-  ok((await css(p,'--bg1'))==='#faf8f2' && await coins(p)===70,'back to cream, no coins spent');
-
-  // 文字の色
-  await p.click('#tabPal'); await p.waitForTimeout(100);
-  ok(await p.evaluate(()=>document.querySelectorAll('#shopList .shopitem').length)===5,'5 color sets listed');
+  ok(await p.evaluate(()=>document.querySelectorAll('#shopList .shopitem').length)===5,'5 color sets listed (the background tab is gone)');
+  ok(await p.evaluate(()=>!document.querySelector('#tabBg') && !document.querySelector('#tabPal')),'no background / color tabs in the shop');
+  let a = await actText(p); ok(a.d && a.t.includes('つかっている'),'default color set is equipped (button disabled)');
   await p.screenshot({path:OUT+'/h2_shop_pal.png'});
-  await p.click('.shopitem[data-id="pop"]'); await p.click('#btnShopAct'); await p.waitForTimeout(150);
-  ok(await coins(p)===20 && await p.evaluate(()=>WP.COLORS.I)==='#ff3b3b','pop colors bought and applied (coins 20)');
+  await p.click('.shopitem[data-id="pop"]'); a = await actText(p);
+  ok(!a.d && a.t.includes('50'),'pop costs 50 and can be bought ('+a.t+')');
+  await p.click('#btnShopAct'); await p.waitForTimeout(150);
+  ok(await p.evaluate(()=>WP.COLORS.I)==='#ff3b3b','pop colors applied');
+  ok(await coins(p)===50,'50 coins spent (50 left)');
+  // 前に保存した背景の選択は、使わない
+  await p.evaluate(()=>{ WP.store.set('wp.shop.v1', JSON.stringify({own:{bg:['cream','night'],pal:['standard','pop']},eq:{bg:'night',pal:'pop'}})); });
+  await p.reload(); await p.waitForTimeout(400);
+  ok((await p.evaluate(()=>WP.shop.state().eq.bg))==='cream' && !(await p.evaluate(()=>document.documentElement.style.getPropertyValue('--bg1')==='#1b2240')),'an old saved background (night) is ignored');
+  await p.evaluate(()=>{ WP.shop.reset(); WP.fx.resetCoins(); WP.fx.addCoins(100); WP.store.set('wp.shop.v1', JSON.stringify({own:{pal:['standard','pop']},eq:{pal:'pop'}})); });
+  await p.reload(); await p.waitForTimeout(400);
+  await p.evaluate(()=>{ WP.fx.resetCoins(); WP.fx.addCoins(20); });
 
   // 再読み込みしても残る
   await p.reload(); await p.waitForTimeout(400);
@@ -61,29 +53,18 @@ const actText = p => p.evaluate(()=>({t:document.querySelector('#btnShopAct').te
   let n=0; while(await fitOne(p)&&n++<6){} await p.waitForTimeout(200);
   ok((await state(p)).slots.every(s=>s.filled),'can play normally with the new colors');
 
-  // 夜空 + ネオンも買って、見た目を確認
-  await p.evaluate(()=>{ WP.fx.addCoins(500); WP.flow.goTitle(); });
-  await p.click('#btnTitleShop'); await p.click('.shopitem[data-id="night"]'); await p.click('#btnShopAct');
-  await p.click('#tabPal'); await p.click('.shopitem[data-id="neon"]'); await p.click('#btnShopAct'); await p.waitForTimeout(250);
-  ok((await css(p,'--bg1'))==='#1b2240' && await p.evaluate(()=>WP.COLORS.C)==='#00e5ff','night + neon applied');
-  await p.screenshot({path:OUT+'/h3_night_shop.png'});
-  await p.click('#btnShopBack'); await p.waitForTimeout(150);
-  ok(await p.evaluate(()=>WP.flow.state())==='title','back button returns to the title');
-  await p.screenshot({path:OUT+'/h4_night_title.png'});
-  await p.click('#btnPlay'); await p.waitForTimeout(150);
-  ok(await shown(p,'#btnSelShop'),'select screen has a きせかえ button');
-  await p.screenshot({path:OUT+'/h5_night_select.png'});
-  await p.click('#btnSelShop'); await p.click('#btnShopBack'); await p.waitForTimeout(150);
-  ok(await p.evaluate(()=>WP.flow.state())==='select','shop opened from select returns to select');
-  await p.evaluate(()=>WP.map.start(1)); await p.waitForTimeout(2300);
-  await fitOne(p); await fitOne(p); await p.waitForTimeout(200);
-  await p.screenshot({path:OUT+'/h6_night_play.png'});
-  // 夕焼けで遊ぶ画面も
-  await p.evaluate(()=>{ WP.flow.goTitle(); });
-  await p.click('#btnTitleShop'); await p.click('.shopitem[data-id="sky"]'); await p.click('#btnShopAct');
-  await p.evaluate(()=>{ WP.fx.addCoins(100); }); await p.click('#tabBg'); await p.click('.shopitem[data-id="sunset"]'); await p.click('#btnShopAct');
-  await p.click('#btnShopBack'); await p.click('#btnPlay'); await p.evaluate(()=>WP.map.start(1)); await p.waitForTimeout(2300);
-  await fitOne(p); await p.waitForTimeout(150);
-  await p.screenshot({path:OUT+'/h7_sunset_play.png'});
+  // エリアで、プレイ画面の背景と、文字の色の調整が変わる
+  await p.evaluate(()=>{ WP.store.set('wp.unlockAll','1'); WP.flow.goTitle(); });
+  await p.evaluate(()=>{ WP.shop.reset(); WP.map.start(1); }); await p.waitForTimeout(2300);
+  ok(await p.evaluate(()=>document.documentElement.getAttribute('data-area'))==='1' && await p.evaluate(()=>WP.shop.area())==='area1','stage 1 uses the area 1 background');
+  const i1 = await p.evaluate(()=>WP.COLORS.I);
+  await p.screenshot({path:OUT+'/h6_area1_play.png'});
+  await p.evaluate(()=>{ WP.flow.goTitle(); WP.map.start(6); }); await p.waitForTimeout(2300);
+  ok(await p.evaluate(()=>document.documentElement.getAttribute('data-area'))==='2' && await p.evaluate(()=>WP.shop.area())==='area2','stage 6 uses the area 2 background');
+  const i2 = await p.evaluate(()=>WP.COLORS.I);
+  ok(i1==='#e4572e' && i2!==i1,'colors are fitted to the dark area 2 background ('+i1+' -> '+i2+')');
+  await p.screenshot({path:OUT+'/h7_area2_play.png'});
+  await p.evaluate(()=>{ WP.flow.goTitle(); WP.map.start(1); }); await p.waitForTimeout(2300);
+  ok(await p.evaluate(()=>WP.COLORS.I)==='#e4572e','going back to area 1 restores the base colors');
   console.log('errors',errs); await b.close();
 })();

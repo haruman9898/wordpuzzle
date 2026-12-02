@@ -377,3 +377,9 @@ Muse の提案（`ui-design-papercraft-v0.1`）と、プレイ画面の背景4�
 - ステージ44・46・48（重い7文字。単語6語）は、許容で確定。
 - 追加16語（`word-images-papercraft-add-v1.zip`。HAMSTER など）を取り込んだら、最大ケース（HAMSTER 16パーツ＋お邪魔5＝21個）の置き場の収まりを、再測定する。収まらなければ、お邪魔の上限を4に落としてよい（その時は、Muse に一報）。
 - エリア5の絵は、仮の見た目のまま進める（イラスト生成は、ユーザーの指示で一時停止中）。
+
+## 追加16語の取り込み（proto5-o に続けて）
+- `word-images-papercraft-add-v1`（BALLOON BLANKET CIRCUS CUPCAKE DOLPHIN GUITAR HAMSTER PANCAKE PICNIC POPCORN PRESENT ROCKET SNOWMAN THUNDER VIOLIN WALNUT）を取り込んだ。全 **222語**（絵あり 210）。余白の掃除は不要だった。
+- カテゴリは、Muse の指定がなかったので、こちらで決めた（変えてよい）: どうぶつ＝DOLPHIN HAMSTER / たべもの＝CUPCAKE PANCAKE POPCORN WALNUT / しぜん＝THUNDER / まち・のりもの＝ROCKET / いえ・からだ＝BLANKET / あそび・がっこう＝BALLOON CIRCUS GUITAR PICNIC PRESENT SNOWMAN VIOLIN。
+- 7文字は 8語 → 18語。重い単語が増えた（HAMSTER 16・SNOWMAN 15・THUNDER 15・PRESENT 14）ので、ステージ44・46・48・50 の出題範囲を、目安の少し上まで広げた（目安の値は、Muse のまま）。
+- 最大ケース（HAMSTER 16パーツ＋お邪魔5＝21個）は、375×667・393×641・360×640・393×852 で、重ならず収まる（`t22_maxcase.js`）。小さい画面では、パーツがかなり小さくなる。お邪魔の上限は5のまま。

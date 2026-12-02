@@ -15,9 +15,9 @@ async function waitState(p, want, ms=8000){ const t=Date.now(); while(Date.now()
   // ⭐: ペース × パーツ数
   const sb = await p.evaluate(()=>{ const s=WP.STAGES[5]; return [WP.starsFor(s,22.75),WP.starsFor(s,22.76),WP.starsFor(s,29.75),WP.starsFor(s,29.76)]; });
   ok(sb.join()==='3,2,2,1','stars by remaining time share (35% / 15% of the limit): '+sb);
-  // 図鑑: 206語、タブ
-  ok(await p.evaluate(()=>WP.book.all.length)===206,'book has 206 words');
-  ok(await p.evaluate(()=>WP.CATEGORIES.reduce((a,c)=>a+c.words.length,0))===206,'categories add up to 206');
+  // 図鑑: 222語、タブ
+  ok(await p.evaluate(()=>WP.book.all.length)===222,'book has 222 words');
+  ok(await p.evaluate(()=>WP.CATEGORIES.reduce((a,c)=>a+c.words.length,0))===222,'categories add up to 222');
   // 各ステージを開始して、置き場の重なりと全パーツの大きさを検査
   for (const id of [6,10,12,14,16,17,18,19,20,25,33,44,46,48,50]) {
     await p.evaluate((i)=>WP.flow.goSelect(),id); await p.evaluate((i)=>WP.map.start(i),id);

@@ -347,3 +347,23 @@ html[data-area="1"]{--tape:#f3d36b} html[data-area="2"]{--tape:#f0a9b8} html[dat
 #scrTitle .ver{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
 #mapBottom .mapbtn .ic{width:20px;height:20px;margin-right:4px}
 @media (prefers-reduced-motion:reduce){#scrTitle .deco img{animation:none;transform:rotate(var(--r))}}
+
+/* ===== proto5-n: ことばずかん（索引タブ風。厚紙の表紙に、クリーム色のページ） ===== */
+#scrBook{background:#c79d6e url(assets/ui/paper-kraft.webp) center/256px;justify-content:flex-start;gap:0;padding-top:calc(env(safe-area-inset-top) + 14px)}
+#scrBook .ttl{color:#4a2f22;font-size:24px;letter-spacing:.06em;margin:0;text-shadow:0 1px 0 rgba(255,244,220,.7)}
+#scrBook #bookCount{background:#fff8e8;border:2.5px solid #5b3b2c;border-radius:999px;padding:2px 14px;font-size:14px;color:#5b3b2c;margin:6px 0 10px;box-shadow:0 2px 0 rgba(91,59,44,.3)}
+#bookTabs{display:flex;gap:4px;width:min(100%,360px);padding:6px 2px 0;align-items:flex-end;position:relative;z-index:1}
+#bookTabs .tab{flex:0 0 auto;border:2.5px solid #5b3b2c;border-bottom:0;border-radius:14px 14px 0 0;background:#d9b98d url(assets/ui/paper-kraft.webp) center/160px;color:#5b3b2c;padding:7px 12px 6px;font-size:14px;margin-bottom:0;box-shadow:inset 0 -6px 6px -4px rgba(91,59,44,.3)}
+#bookTabs .tab small{opacity:.8}
+#bookTabs .tab.on{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;padding-top:11px;margin-bottom:-3px;box-shadow:none;position:relative;z-index:2}
+#bookPage{flex:1 1 auto;min-height:0;width:min(100%,360px);background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;border:2.5px solid #5b3b2c;border-radius:0 18px 18px 18px;box-shadow:0 5px 0 rgba(91,59,44,.35);padding:12px 10px;display:flex;position:relative}
+#bookList{width:auto;flex:1 1 auto;padding:2px}
+.bk{background:#fffdf5;border:2px solid #e3cfae;border-radius:14px;box-shadow:0 2px 0 rgba(91,59,44,.12)}
+.bk.seen{border-color:#c9a77a}
+.bk img.sil{filter:brightness(0);opacity:.1}
+.bksec{color:#7a5a47}
+.chip{background:#fffdf5;border-color:#e3cfae}
+#scrBook .selfoot{justify-content:center;margin-top:12px!important}
+#scrBook #btnBookBack{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;color:#5b3b2c;border:2.5px solid #5b3b2c;border-radius:16px;font-weight:900;padding:10px 26px;box-shadow:0 3px 0 rgba(91,59,44,.35)}
+#bookDetail{background:rgba(74,47,34,.72)}
+.bdcard{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;border:3px solid #5b3b2c;box-shadow:0 8px 0 rgba(91,59,44,.4)}

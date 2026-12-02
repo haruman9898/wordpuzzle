@@ -16,7 +16,7 @@ const pic = p => p.evaluate(()=>{ const w=document.querySelector('#wordPic'); co
   // 1) 28枚すべてが読み込める。出題される単語との対応
   const load = await p.evaluate(()=>Promise.all(WP.pics.words.map(w=>new Promise(res=>{ const i=new Image(); i.onload=()=>res([w,i.naturalWidth]); i.onerror=()=>res([w,0]); i.src=WP.pics.url(w); }))));
   ok(load.length===194 && load.every(x=>x[1]===256),'all 194 illustrations load at 256px ('+load.filter(x=>x[1]!==256).map(x=>x[0])+')');
-  const cov = await p.evaluate(()=>{ const pool=WP.WORD_LIST; return { withPic:pool.filter(w=>WP.pics.has(w)).length, noPic:pool.filter(w=>!WP.pics.has(w)), all:pool.length, stage1Pics:WP.STAGES[0].pool.filter(w=>WP.pics.has(w)).length, later:[] }; });
+  const cov = await p.evaluate(()=>{ const pool=WP.WORD_LIST; return { withPic:pool.filter(w=>WP.pics.has(w)).length, noPic:pool.filter(w=>!WP.pics.has(w)), all:pool.length, stage1Pics:WP.WORD_LIST.filter(w=>w.length===2&&WP.pics.has(w)).length, later:[] }; });
   ok(cov.withPic===194 && cov.all===206 && cov.stage1Pics===0 && cov.later.length===0,'194 of 206 words have pictures, none in stage 1 ('+cov.withPic+'/'+cov.all+')');
 
   // 1b) 縦に伸びている4枚は、横に広げて見せる。ほかは、ほぼ等倍。大きさの印象をそろえる
@@ -26,7 +26,7 @@ const pic = p => p.evaluate(()=>{ const w=document.querySelector('#wordPic'); co
   ok(Object.values(tf).every(v=>v[1]>=0.8 && v[1]<=1.5),'every picture is scaled within 0.8-1.5 (balanced sizes)');
 
   // 2) ステージ2: 完成すると絵がポンと出る（初めてなので NEW! とコインのボーナス）
-  await p.evaluate(()=>WP.flow.startStage(2)); ok(await waitState(p,'play'),'stage 2 reaches play');
+  await p.evaluate(()=>WP.flow.startStage(6)); ok(await waitState(p,'play'),'stage 6 reaches play');
   ok((await pic(p)).hidden,'no picture while playing');
   const w1 = (await state(p)).word;
   await completeWord(p); await p.waitForTimeout(700);

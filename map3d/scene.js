@@ -161,7 +161,7 @@ if (DEF.flag) piece('flag-start', 3.6, sOf(0.0), -1, 0.4, { free: true });   // 
 // ---- ます（紙の円盤。地面に寝かせる）と番号・星。進み具合は、ゲーム本体の保存（wp.progress.v1）から読む ----
 const store = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 let progress = {};
-const readProgress = () => { try { progress = JSON.parse(store('wp.progress.v1') || '{}') || {}; } catch (e) { progress = {}; } };
+const readProgress = () => { try { progress = JSON.parse(store('wp.progress.v2') || '{}') || {}; } catch (e) { progress = {}; } };
 readProgress();
 const stars = (id) => Number(progress[id]) || 0;
 const unlockedAll = () => store('wp.unlockAll') === '1';
@@ -230,7 +230,7 @@ bub.addEventListener('click', (e) => { e.stopPropagation(); post('start', { id: 
 // ---- エリアの矢印: ゲートの先（つぎのエリア）と、最初のますの手前（まえのエリア。エリア1にはない）。タップで、そこへ歩いて入る ----
 const arrNext = document.getElementById('arrNext'), arrPrev = document.getElementById('arrPrev');
 const NEXT_S = Math.min(1, NODE_S[4] + 8.0 / TOTAL), BACK_U = 8.5, PREV_S = Math.max(0, NODE_S[0] - BACK_U / TOTAL);
-const hasNextArea = () => !!AREA_DEFS[AREA + 1] && unlocked(OFF + 6);            // つぎのエリアが、あいている時だけ
+const hasNextArea = () => !!state.nextOpen;                                      // つぎのエリアが、あいている時だけ（本体が、refresh で知らせる。エリア5以降は、本体の予備マップ）
 const hasPrevArea = () => AREA > 1;
 function areaExit(dir) {                                    // dir = 1: ゲートへ / -1: 入口へ。主人公が、そのますまで行ってから、くぐる
   if (state.exiting) return;
@@ -364,6 +364,7 @@ const pauseLoop = () => { try { window.__papercraft.step(0.001); } catch (e) { /
 const resumeLoop = () => { try { window.__papercraft.resume(); } catch (e) { /* なければ、そのまま */ } };
 // 本体からの指示: 進み具合を読み直し、主人公を置く（opts.at = いるステージ、-1 = このエリアにはいない / from・first = 今クリアしたステージ）
 function refresh(o = {}) {
+  state.nextOpen = !!o.nextOpen;
   readProgress(); clearNodes(); buildNodes();
   const a = Number(o.at) - OFF;                              // このエリアの中の番号。範囲外 = 主人公は、このエリアにいない
   state.exiting = false; state.walking = false; state.wasWalking = false; state.folded = false;

@@ -107,6 +107,7 @@
   function applyAll() { applyBg('cream'); applyPal(S.eq.pal, curBg); }
   // プレイするステージのエリア（1〜4）を決める。背景の絵（CSS の data-area）と、文字の色の調整が、これに合わせて変わる
   function setArea(k) {
+    k = ((k - 1) % 4) + 1;                                   // 背景の絵は、4エリアぶん。エリア5以降は、くり返す（仮）
     var id = 'area' + k; if (!AREA_BG[id]) { curBg = 'cream'; document.documentElement.removeAttribute('data-area'); applyPal(S.eq.pal, curBg); return; }
     curBg = id; document.documentElement.setAttribute('data-area', String(k)); applyPal(S.eq.pal, id);
   }

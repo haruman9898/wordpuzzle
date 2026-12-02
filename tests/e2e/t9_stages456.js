@@ -8,7 +8,7 @@ async function completeWord(p){ let n=0; while(n++<24){ const st=await state(p);
 (async()=>{
   let {b,p,errs} = await launch(393,700);
   await p.goto(BASE+'/index.html?dev=1'); await p.waitForTimeout(400);
-  await p.evaluate(()=>{ WP.store.set('wp.tut','1'); });
+  await p.evaluate(()=>{ WP.store.set('wp.tut','1'); WP.STAGES[3].decoys=2; WP.STAGES[4].decoys=3; });   // 50ステージ版では、ステージ4・5 にお邪魔はない。このテストだけ、付ける
 
   // 1) 出題: 200回引いて、全て範囲内・重複なし・条件を満たす
   const draw = await p.evaluate(()=>WP.STAGES.slice(3,6).map(st=>{ let bad=0, rep=0, longBad=0, none=0; const all=new Set();
@@ -16,12 +16,12 @@ async function completeWord(p){ let n=0; while(n++<24){ const st=await state(p);
       if(tot<st.band[0]||tot>st.band[1]) bad++; if(new Set(ws).size!==ws.length||ws.length!==st.words) rep++; if(ws.filter(w=>w.length>=(st.longLen||4)).length<(st.minLong||0)) longBad++; }
     return {id:st.id,bad,rep,longBad,none,variety:all.size}; }));
   draw.forEach(d=>ok(d.bad===0&&d.rep===0&&d.longBad===0&&d.none===0,'stage '+d.id+': 200 draws in band, distinct, conditions met (words seen: '+d.variety+')'));
-  ok(await p.evaluate(()=>WP.STAGES.length)===20,'20 stages defined');
+  ok(await p.evaluate(()=>WP.STAGES.length)===50,'50 stages defined');
 
   // 2) 解放: ステージ4は、3をクリアするまで閉じている
   await p.evaluate(()=>{ WP.progress.clear(); WP.progress.setStars(1,3); WP.progress.setStars(2,3); WP.flow.goSelect(); });
   let dis = await p.evaluate(()=>WP.map.nodes().map(n=>n.state==='locked'));
-  ok(dis.length===5 && await p.evaluate(()=>WP.map.areas())===4 && dis[2]===false && dis[3]===true,'map: 5 nodes per area, 4 areas; stage 4 locked until stage 3 is cleared ('+dis+')');
+  ok(dis.length===5 && await p.evaluate(()=>WP.map.areas())===10 && dis[2]===false && dis[3]===true,'map: 5 nodes per area, 10 areas; stage 4 locked until stage 3 is cleared ('+dis+')');
   await p.screenshot({path:OUT+'/n_select6.png'});
   await p.evaluate(()=>{ WP.progress.setStars(3,3); WP.flow.goSelect(); });
   dis = await p.evaluate(()=>WP.map.nodes().map(n=>n.state==='locked'));
@@ -55,7 +55,7 @@ async function completeWord(p){ let n=0; while(n++<24){ const st=await state(p);
   ok(gone.length>=1 && gone.every(o=>parseFloat(o)<0.6),'decoys fade out when the word completes ('+gone+')');
 
   // 7) ステージ4を最後まで（残り3語）
-  for (let k=0;k<3;k++){ ok(await waitState(p,'play',9000),'word '+(k+2)+' ready'); await completeWord(p); await p.waitForTimeout(300); }
+  for (let k=0;k<1;k++){ ok(await waitState(p,"play",9000),"word "+(k+2)+" ready"); await completeWord(p); await p.waitForTimeout(300); }
   await p.waitForTimeout(2200);
   ok((await flow(p)).state==='result' && await p.evaluate(()=>WP.progress.stars(4))>=1,'stage 4 cleared via real drags -> result, stars saved ('+await p.evaluate(()=>WP.progress.stars(4))+')');
   await p.screenshot({path:OUT+'/n_result4.png'});
@@ -63,9 +63,9 @@ async function completeWord(p){ let n=0; while(n++<24){ const st=await state(p);
   // 7b) お邪魔パーツは、単語の中の文字そのものの形（O・P・F・D）にならない。数も足りる。標準形モードでも作れる
   {
     const r = await p.evaluate(()=>{ const out={bad:[], short:[], words:0, canon:null};
-      const words=[...new Set(WP.STAGES.slice(3,5).flatMap(st=>st.pool))];
+      const words=['MOON','BIRD','FISH','CAKE','STAR','SNOW','MILK','RAIN','BOOK','APPLE','PIZZA','TRAIN','MUSIC','WATER','BEACH','HOUSE','HAPPY'];
       WP.flow.freePlay();
-      words.forEach(w=>{ const st=WP.STAGES.slice(3,5).filter(s=>s.pool.includes(w)).map(s=>s.decoys); const n=Math.max(...st); out.words++;
+      words.forEach(w=>{ const n=w.length>=5?3:2; out.words++;
         for(let i=0;i<40;i++){ WP.game.show(w,{animate:false,decoys:n}); const d=WP.game.debug(); const dec=d.pieces.filter(x=>x.decoy);
           if(dec.length!==n) out.short.push(w+':'+dec.length+'/'+n);
           dec.forEach(x=>{ if('OPFD'.includes(x.type) && w.includes(x.type)) out.bad.push(w+':'+x.type); }); } });

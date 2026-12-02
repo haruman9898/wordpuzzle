@@ -18,7 +18,8 @@
   function inArea(area, id) { return id >= idOf(area, 0) && id <= idOf(area, PER - 1) && id <= WP.STAGES.length; }
   function highest() { var h = 1; for (var i = 1; i <= WP.STAGES.length; i++) if (WP.progress.unlocked(i)) h = i; return h; }
   function stateOf(id) { if (!WP.progress.unlocked(id)) return 'locked'; return WP.progress.stars(id) > 0 ? 'done' : 'open'; }
-  function areaOpen(k) { return WP.progress.unlocked(idOf(k, 0)); }
+  function areaOpen(k) { return WP.progress.reached(idOf(k, 0)); }       // 有料の壁があっても、そのエリアまでは、見に行ける
+  function nextOpenOf(k) { return k < areaCount() && areaOpen(k + 1); }
 
   function load() { try { var o = JSON.parse(WP.store.get(KEY, '{}') || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
   function save() { WP.store.set(KEY, JSON.stringify({ at: S.at })); }
@@ -50,7 +51,7 @@
   function setLayer(is3d) { M3.on = is3d; M3.frame.style.display = is3d ? 'block' : 'none'; host.style.display = is3d ? 'none' : ''; }
   function header(area) {
     var a = art.AREAS[(area - 1) % art.AREAS.length];
-    $('#mapAreaNo').textContent = 'AREA ' + area; $('#mapAreaName').textContent = a.name;
+    $('#mapAreaNo').textContent = 'AREA ' + area; $('#mapAreaName').textContent = area <= art.AREAS.length ? a.name : a.name + ' ' + (Math.floor((area - 1) / art.AREAS.length) + 1);   // エリア5以降は、仮の見た目（4エリアのくり返し）
     $('#mapPrev').disabled = area <= 1 || !areaOpen(area - 1);
     $('#mapNext').disabled = area >= areaCount() || !areaOpen(area + 1);
     $('#selCoins').textContent = '🪙 ' + WP.fx.coinTotal();
@@ -148,7 +149,9 @@
   }
 
   // ---- 目的のますへ ----
+  function paywall() { var p = $('#paywall'); if (p) p.hidden = false; }
   function arrive(id) {
+    if (WP.progress.paywalled(id)) { S.busy = false; setAt(id); hideBubble(); paywall(); return; }   // 無料版の終わり: 先は、有料
     S.busy = false; setAt(id); WP.audio.arrive(); WP.haptic('light'); showBubble(id);
   }
   function goToNode(id) {
@@ -170,6 +173,7 @@
     if (S.busy || !S.svg) return false;
     if (!inArea(S.area, id)) return false;
     if (stateOf(id) === 'locked') {
+      if (WP.progress.paywalled(id) && WP.progress.reached(id)) { paywall(); return false; }
       var n = S.svg.querySelector('[data-node="' + id + '"]');
       if (n) { n.classList.remove('shake'); void n.getBoundingClientRect(); n.classList.add('shake'); n.addEventListener('animationend', function f() { n.classList.remove('shake'); n.removeEventListener('animationend', f); }); }
       WP.audio.wrong(); return false;
@@ -187,7 +191,7 @@
     function go(ok) {
       if (!ok) { setLayer(false); render(k); setAt(nextId); S.busy = true; showBanner(k); placeHero(S.lens[0], false); fade.classList.remove('on'); later(650, function () { walk(S.lens[0], lenOfId(nextId), function () { arrive(nextId); }); }); return; }
       setAt(nextId); S.area = k; S.bubbleOn = null; setLayer(true); header(k); showBanner(k);
-      send({ cmd: 'refresh', at: nextId, enter: true });
+      send({ cmd: 'refresh', nextOpen: nextOpenOf(k), at: nextId, enter: true });
       setTimeout(function () { fade.classList.remove('on'); WP.audio.area(); }, 250);
       later(20000, function () { S.busy = false; });
     }
@@ -242,7 +246,7 @@
         var adv = opts.from && opts.first, nx = opts.from ? opts.from + 1 : 0;
         S.gateNext = (adv && opts.from % PER === 0 && nx <= WP.STAGES.length && WP.progress.unlocked(nx)) ? nx : 0;
         S.busy = !!(adv && WP.progress.unlocked(nx) && nx <= WP.STAGES.length);
-        send({ cmd: 'refresh', at: S.at, from: opts.from || 0, first: !!opts.first });
+        send({ cmd: 'refresh', nextOpen: nextOpenOf(area0), at: S.at, from: opts.from || 0, first: !!opts.first });
         later(20000, function () { S.busy = false; });   // 返事が来なくても、操作できなくならないように
         return;
       }
@@ -267,11 +271,11 @@
     if (S.busy || k < 1 || k > areaCount() || !areaOpen(k)) return;
     S.tok++;
     if (use3d(k)) {
-      if (ready3d(k)) { setLayer(true); S.area = k; S.bubbleOn = null; header(k); send({ cmd: 'refresh', at: inArea(k, S.at) ? S.at : -1 }); return; }
+      if (ready3d(k)) { setLayer(true); S.area = k; S.bubbleOn = null; header(k); send({ cmd: 'refresh', nextOpen: nextOpenOf(k), at: inArea(k, S.at) ? S.at : -1 }); return; }
       S.busy = true; fade.classList.add('on');                 // ほかのエリアの立体マップ: 暗転して、読み込み、そっと見せる
       var at0 = S.at;
       M3.onReady = function (ok) {
-        if (ok) { setLayer(true); S.area = k; S.bubbleOn = null; header(k); send({ cmd: 'refresh', at: inArea(k, at0) ? at0 : -1 }); }
+        if (ok) { setLayer(true); S.area = k; S.bubbleOn = null; header(k); send({ cmd: 'refresh', nextOpen: nextOpenOf(k), at: inArea(k, at0) ? at0 : -1 }); }
         else { setLayer(false); render(k); if (inArea(k, at0)) placeHero(lenOfId(at0), true); }
         S.busy = false; setTimeout(function () { fade.classList.remove('on'); }, 200);
       };
@@ -287,6 +291,7 @@
     if (e.target.closest && e.target.closest('[data-start]')) { if (S.bubbleOn) start(S.bubbleOn); return; }
     var n = e.target.closest && e.target.closest('[data-node]'); if (n) tapNode(Number(n.getAttribute('data-node')));
   });
+  var pw = $('#paywall'); if (pw) pw.addEventListener('click', function (e) { if (e.target.closest('[data-pw="close"]')) pw.hidden = true; else if (e.target.closest('[data-pw="dev"]')) { WP.progress.setPaid(true); pw.hidden = true; header(S.area); if (!M3.on) render(S.area); } });
   $('#mapPrev').addEventListener('click', function () { WP.audio.unlock(); view(S.area - 1); });
   $('#mapNext').addEventListener('click', function () { WP.audio.unlock(); view(S.area + 1); });
 

@@ -108,7 +108,7 @@ async function completeWord(p){ let n=0; while(n++<14){ const st=await state(p);
   const draw = await p.evaluate(()=>WP.STAGES.map(st=>{ let bad=0, rep=0, longBad=0; for(let i=0;i<200;i++){ const ws=WP.drawWords(st,[]); const tot=ws.reduce((a,w)=>a+WP.partsOf(w),0); if(tot<st.band[0]||tot>st.band[1]) bad++; if(new Set(ws).size!==ws.length) rep++; if(ws.length!==st.words) bad++; if(ws.filter(w=>w.length>=4).length<(st.minLong||0)) longBad++; } return {id:st.id,bad,rep,longBad}; }));
   draw.forEach(d=>ok(d.bad===0&&d.rep===0&&d.longBad===0,'stage '+d.id+': 200 draws all in band, distinct'));
   // 9) 星の境界（実際にかかった時間・ボーナス除く）
-  const sb = await p.evaluate(()=>{const s=WP.STAGES[0]; return [WP.starsFor(s,13),WP.starsFor(s,13.01),WP.starsFor(s,17),WP.starsFor(s,17.01)];});
+  const sb = await p.evaluate(()=>{const s=WP.STAGES[0]; return [WP.starsFor(s,16.25),WP.starsFor(s,16.26),WP.starsFor(s,21.25),WP.starsFor(s,21.26)];});
   ok(sb.join()==='3,2,2,1','star thresholds stage 1: '+sb);
 
   console.log('errors',errs); await b.close();

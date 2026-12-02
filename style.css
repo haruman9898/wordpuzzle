@@ -367,3 +367,11 @@ html[data-area="1"]{--tape:#f3d36b} html[data-area="2"]{--tape:#f0a9b8} html[dat
 #scrBook #btnBookBack{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;color:#5b3b2c;border:2.5px solid #5b3b2c;border-radius:16px;font-weight:900;padding:10px 26px;box-shadow:0 3px 0 rgba(91,59,44,.35)}
 #bookDetail{background:rgba(74,47,34,.72)}
 .bdcard{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;border:3px solid #5b3b2c;box-shadow:0 8px 0 rgba(91,59,44,.4)}
+
+/* ===== proto5-o: 無料版の終わり（ステージ26〜は有料）の案内 ===== */
+#paywall{position:absolute;inset:0;z-index:30;background:rgba(74,47,34,.7);display:flex;align-items:center;justify-content:center}
+#paywall[hidden]{display:none}
+#paywall .card{background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;border:3px solid #5b3b2c;box-shadow:0 8px 0 rgba(91,59,44,.4);color:#5b3b2c}
+#paywall .card .note{color:#8a6a55}
+#paywall button.big{background:#f26b50 url(assets/ui/paper-coral.webp) center/200px;border:3px solid #5b3b2c;margin-top:8px}
+html:not(.dev) .devonly{display:none}

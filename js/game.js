@@ -147,8 +147,28 @@
     var X = (W - total * s) / 2, cy = wordArea * 0.5 + 6;
 
     if (cfg.CARD) {
-      el('rect', { 'class': 'wcard-sh', x: 16, y: 10, width: W - 32, height: wordArea, rx: 26 }, board);
-      el('rect', { 'class': 'wcard', x: 14, y: 6, width: W - 28, height: wordArea, rx: 26 }, board);
+      // パーツ置き場: 一段沈んだ、紙のトレイ（上の縁に、内側の影。薄い縁。背景の飾りを、少し静かにする効果もある）
+      var trayTop = wordArea + 22, trayBot = Math.min(H - 6, poolBottom + 14), trayH = trayBot - trayTop;
+      if (trayH > 80) {
+        var defs = el('defs', {}, board), lg = el('linearGradient', { id: 'trayShade', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+        el('stop', { offset: 0, 'stop-color': 'rgba(91,59,44,.20)' }, lg); el('stop', { offset: 0.14, 'stop-color': 'rgba(91,59,44,.06)' }, lg); el('stop', { offset: 1, 'stop-color': 'rgba(91,59,44,0)' }, lg);
+        var cp = el('clipPath', { id: 'trayClip' }, defs); el('rect', { x: 12, y: trayTop, width: W - 24, height: trayH, rx: 28 }, cp);
+        var tg = el('g', { 'class': 'wtray' }, board);
+        el('rect', { 'class': 'wtray-base', x: 12, y: trayTop, width: W - 24, height: trayH, rx: 28 }, tg);
+        el('rect', { 'class': 'wtray-shade', x: 12, y: trayTop, width: W - 24, height: trayH, 'clip-path': 'url(#trayClip)' }, tg);
+        el('rect', { 'class': 'wtray-lip', x: 12, y: trayTop + 1.5, width: W - 24, height: trayH, rx: 28 }, tg);
+        el('rect', { 'class': 'wtray-edge', x: 12, y: trayTop, width: W - 24, height: trayH, rx: 28 }, tg);
+      }
+      // 単語カード: 台紙にテープで貼った紙（影を2枚重ね、わずかに傾け、上の角にテープ）。文字の枠は、傾けない
+      var cx0 = 14, cy0 = 6, cw = W - 28, tgc = el('g', { 'class': 'wcardg', transform: 'rotate(-0.5 ' + (W / 2) + ' ' + (cy0 + wordArea / 2) + ')' }, board);
+      el('rect', { 'class': 'wcard-sh2', x: cx0 + 5, y: cy0 + 9, width: cw, height: wordArea, rx: 26 }, tgc);
+      el('rect', { 'class': 'wcard-sh', x: cx0 + 2, y: cy0 + 4, width: cw, height: wordArea, rx: 26 }, tgc);
+      el('rect', { 'class': 'wcard', x: cx0, y: cy0, width: cw, height: wordArea, rx: 26 }, tgc);
+      [[cx0 + 44, cy0 + 12, -20], [cx0 + cw - 44, cy0 + 12, 18]].forEach(function (t) {
+        var tp = el('g', { transform: 'translate(' + t[0] + ' ' + t[1] + ') rotate(' + t[2] + ')' }, tgc);
+        el('path', { 'class': 'tape', d: 'M-36 -11 L-33 -7 L-36 -3 L-33 1 L-36 5 L-33 8 L-36 11 L36 11 L33 8 L36 5 L33 1 L36 -3 L33 -7 L36 -11 Z' }, tp);
+        el('rect', { 'class': 'tape-hi', x: -30, y: -8, width: 60, height: 4, rx: 2 }, tp);
+      });
     }
     var slots = [];
     letters.forEach(function (L, li) {

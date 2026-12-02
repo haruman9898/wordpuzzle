@@ -6,14 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f4ef">
 <title>文字パズル 試作</title>
-<link rel="stylesheet" href="style.css?v=proto5-k">
+<link rel="stylesheet" href="style.css?v=proto5-l">
 </head>
 <body>
 <div id="app">
   <div class="pbg" id="pbgTop" aria-hidden="true"></div><div class="pbg" id="pbgMid" aria-hidden="true"></div><div class="pbg" id="pbgBot" aria-hidden="true"></div>
   <header id="top">
     <div class="lbtns">
-      <button id="pauseBtn" type="button" aria-label="一時停止">⏸</button>
+      <button id="pauseBtn" type="button" aria-label="一時停止"><img class="ic" src="assets/ui/icon-pause.webp" alt=""></button>
       <button id="gear" type="button" aria-label="開発メニュー">⚙</button>
     </div>
     <div id="center"><pre id="diag"></pre><div id="combo"></div></div>
@@ -41,12 +41,13 @@
 
 <div id="screens">
   <section id="scrTitle" class="scr opaque" hidden>
-    <div class="deco" aria-hidden="true"><span>A</span><span>B</span><span>C</span></div>
+    <div class="thills" aria-hidden="true"></div>
+    <div class="deco" aria-hidden="true"><img src="assets/ui/logo-a.webp" alt=""><img src="assets/ui/logo-b.webp" alt=""><img src="assets/ui/logo-c.webp" alt=""></div>
     <h1 class="logo">文字パズル<small>（仮）</small></h1>
     <p class="lead">パーツをはめて、単語をつくろう</p>
     <button id="btnPlay" class="big" type="button">あそぶ</button>
-    <button id="btnTitleShop" class="mid" type="button">🎨 きせかえ</button>
-    <button id="btnTitleBook" class="mid" type="button">📖 ずかん</button>
+    <button id="btnTitleShop" class="mid" type="button"><img class="ic" src="assets/ui/icon-palette.webp" alt="">きせかえ</button>
+    <button id="btnTitleBook" class="mid" type="button"><img class="ic" src="assets/ui/icon-book.webp" alt="">ずかん</button>
     <button id="btnTitleDev" class="ghost" type="button">⚙ 開発メニュー</button>
     <p id="ver" class="ver"></p>
   </section>
@@ -60,9 +61,9 @@
       <span id="selCoins" class="coinsum"></span>
     </div>
     <div id="mapBottom">
-      <button id="btnSelBack" class="mapbtn" type="button">← もどる</button>
-      <button id="btnSelShop" class="mapbtn" type="button">🎨 きせかえ</button>
-      <button id="btnSelBook" class="mapbtn" type="button">📖 ずかん</button>
+      <button id="btnSelBack" class="mapbtn" type="button"><img class="ic" src="assets/ui/icon-back.webp" alt="">もどる</button>
+      <button id="btnSelShop" class="mapbtn" type="button"><img class="ic" src="assets/ui/icon-palette.webp" alt="">きせかえ</button>
+      <button id="btnSelBook" class="mapbtn" type="button"><img class="ic" src="assets/ui/icon-book.webp" alt="">ずかん</button>
     </div>
     <div id="mapFade"></div><div id="mapBanner"></div>
   </section>
@@ -127,21 +128,21 @@
 <section id="dev" hidden></section>
 <div id="rotate"><p>縦向きにしてください</p></div>
 
-<script>window.WP={BUILD:'proto5-k'};</script>
-<script src="js/config.js?v=proto5-k"></script>
-<script src="js/letters.js?v=proto5-k"></script>
-<script src="js/words.js?v=proto5-k"></script>
-<script src="js/stages.js?v=proto5-k"></script>
-<script src="js/audio.js?v=proto5-k"></script>
-<script src="js/haptics.js?v=proto5-k"></script>
-<script src="js/fx.js?v=proto5-k"></script>
-<script src="js/shop.js?v=proto5-k"></script>
-<script src="js/pics.js?v=proto5-k"></script>
-<script src="js/book.js?v=proto5-k"></script>
-<script src="js/game.js?v=proto5-k"></script>
-<script src="js/mapart.js?v=proto5-k"></script>
-<script src="js/map.js?v=proto5-k"></script>
-<script src="js/flow.js?v=proto5-k"></script>
-<script src="js/dev.js?v=proto5-k"></script>
+<script>window.WP={BUILD:'proto5-l'};</script>
+<script src="js/config.js?v=proto5-l"></script>
+<script src="js/letters.js?v=proto5-l"></script>
+<script src="js/words.js?v=proto5-l"></script>
+<script src="js/stages.js?v=proto5-l"></script>
+<script src="js/audio.js?v=proto5-l"></script>
+<script src="js/haptics.js?v=proto5-l"></script>
+<script src="js/fx.js?v=proto5-l"></script>
+<script src="js/shop.js?v=proto5-l"></script>
+<script src="js/pics.js?v=proto5-l"></script>
+<script src="js/book.js?v=proto5-l"></script>
+<script src="js/game.js?v=proto5-l"></script>
+<script src="js/mapart.js?v=proto5-l"></script>
+<script src="js/map.js?v=proto5-l"></script>
+<script src="js/flow.js?v=proto5-l"></script>
+<script src="js/dev.js?v=proto5-l"></script>
 </body>
 </html>

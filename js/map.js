@@ -76,7 +76,16 @@
     else if (d.evt === 'start') { if (M3.on && !scr.hidden) start(Number(d.id)); }
     else if (d.evt === 'arrived') { if (M3.on) { setAt(Number(d.id)); S.busy = false; WP.audio.arrive(); WP.haptic('light'); } }
     else if (d.evt === 'locked') { WP.audio.wrong(); }
-    else if (d.evt === 'gate') { if (M3.on && S.gateNext) { var n = S.gateNext; S.gateNext = 0; enterArea(n, true); } }
+    else if (d.evt === 'gate') {
+      if (!M3.on || scr.hidden) return;
+      var n = S.gateNext; S.gateNext = 0;
+      if (!n && areaOpen(S.area + 1)) n = idOf(S.area + 1, 0);        // 矢印をタップして、ゲートへ入った時
+      if (n) enterArea(n, true);
+    }
+    else if (d.evt === 'back') {                                       // 最初のますの手前の矢印: まえのエリアへ（最後のますに立つ）
+      if (!M3.on || scr.hidden || S.area <= 1) return;
+      var pa = S.area - 1; WP.audio.gate(); S.busy = false; setAt(idOf(pa, PER - 1)); view(pa); showBanner(pa);
+    }
   });
   setTimeout(function () { var a = areaOf(Math.max(1, Math.min(load().at || 1, highest()))); load3d(a); }, 2500);   // タイトル画面にいる間に、主人公のいるエリアを、読み込み始める
 

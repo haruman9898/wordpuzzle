@@ -227,6 +227,30 @@ showHero('front');
 const bub = document.getElementById('bub'), _bv = new THREE.Vector3(), _bn = new THREE.Vector3();
 bub.addEventListener('click', (e) => { e.stopPropagation(); post('start', { id: OFF + state.stage }); });
 
+// ---- エリアの矢印: ゲートの先（つぎのエリア）と、最初のますの手前（まえのエリア。エリア1にはない）。タップで、そこへ歩いて入る ----
+const arrNext = document.getElementById('arrNext'), arrPrev = document.getElementById('arrPrev');
+const NEXT_S = Math.min(1, NODE_S[4] + 8.0 / TOTAL), BACK_U = 8.5, PREV_S = Math.max(0, NODE_S[0] - BACK_U / TOTAL);
+const hasNextArea = () => !!AREA_DEFS[AREA + 1] && unlocked(OFF + 6);            // つぎのエリアが、あいている時だけ
+const hasPrevArea = () => AREA > 1;
+function areaExit(dir) {                                    // dir = 1: ゲートへ / -1: 入口へ。主人公が、そのますまで行ってから、くぐる
+  if (state.exiting) return;
+  const edge = dir > 0 ? 5 : 1;
+  if (dir > 0 && !hasNextArea()) { post('locked', { id: OFF + 6 }); return; }
+  if (!state.heroOn) { state.heroOn = true; state.stage = edge; state.s = state.goal = NODE_S[edge - 1]; state.stageShown = -1; }
+  if (state.stage === edge && !state.walking) startExit(dir);
+  else if (go(edge)) state.pendingExit = dir;
+}
+function startExit(dir) { state.pendingExit = 0; state.exiting = dir; state.goal = dir > 0 ? NODE_S[4] + 3.0 / TOTAL : PREV_S; bub.hidden = true; }
+arrNext.addEventListener('click', (e) => { e.stopPropagation(); areaExit(1); });
+arrPrev.addEventListener('click', (e) => { e.stopPropagation(); areaExit(-1); });
+function placeArrow(btn, sv, on) {                          // 世界の位置を、画面の位置に直して、重ねる（画面の外・ゲートをくぐっている間は、隠す）
+  if (!on) { btn.hidden = true; return; }
+  const q = at(sv); _bv.set(q.x, 1.0, q.z).project(H.camera);
+  const x = (_bv.x + 1) / 2 * innerWidth, y = (1 - _bv.y) / 2 * innerHeight;
+  const ok = x > 36 && x < innerWidth - 36 && y > 96 && y < innerHeight - 96;
+  btn.hidden = !ok || !!state.exiting; if (ok) { btn.style.left = x.toFixed(0) + 'px'; btn.style.top = y.toFixed(0) + 'px'; }
+}
+
 // ---- 動かす ----
 const SPEED = 5.3 / TOTAL;                                  // 歩く速さ（世界の長さ 5.3/秒 を、割合に直したもの）
 let lastFold = -1;
@@ -249,13 +273,14 @@ H.onStep((time, dt) => {
     if (want !== q.open) { q.open = want; q.h.set(want ? 1 : 0, Math.abs(q.s - state.s) * 0.35); }
   }
   hero.visible = state.heroOn;
-  if (state.exiting) {                                        // ゲートをくぐる: 少しずつ小さくなる
-    const k = Math.max(0, Math.min(1, (state.s - NODE_S[4]) / (3.0 / TOTAL)));
+  if (state.exiting) {                                        // ゲート（または入口）をくぐる: 少しずつ小さくなる
+    const k = state.exiting > 0 ? Math.max(0, Math.min(1, (state.s - NODE_S[4]) / (3.0 / TOTAL))) : Math.max(0, Math.min(1, (NODE_S[0] - state.s) / (BACK_U / TOTAL)));
     hero.scale.set(1 - 0.45 * k, 1 - 0.45 * k, 1 - 0.45 * k);
   } else hero.scale.y = hero.scale.z = 1;
   // 着いた
   if (state.wasWalking && !state.walking) {
-    if (state.exiting) { state.exiting = false; state.heroOn = false; hero.visible = false; post('gate'); }
+    if (state.exiting) { const d = state.exiting; state.exiting = false; state.heroOn = false; hero.visible = false; post(d > 0 ? 'gate' : 'back'); }
+    else if (state.pendingExit) startExit(state.pendingExit);      // 矢印をタップして歩いてきた: そのまま、くぐる
     else post('arrived', { id: OFF + state.stage });
   }
   state.wasWalking = state.walking;
@@ -276,6 +301,7 @@ H.onStep((time, dt) => {
     if (bub.dataset.id !== String(OFF + state.stage)) { bub.dataset.id = String(OFF + state.stage); bub.querySelector('b').textContent = 'STAGE ' + (OFF + state.stage); }
   }
   bub.hidden = !show;
+  placeArrow(arrNext, NEXT_S, hasNextArea()); placeArrow(arrPrev, PREV_S, hasPrevArea());
 });
 
 // ---- カメラ: 主人公を、少し先を見ながら、なめらかに追う ----
@@ -319,7 +345,7 @@ const petals = (() => {
 function go(n) {
   n = Math.max(1, Math.min(5, n));
   if (!unlocked(OFF + n)) return false;                    // 鍵のますへは、行けない
-  state.stage = n; state.goal = NODE_S[n - 1]; state.stageShown = -1; state.heroOn = true; return true;
+  state.pendingExit = 0; state.stage = n; state.goal = NODE_S[n - 1]; state.stageShown = -1; state.heroOn = true; return true;
 }
 // ますをタップした（画面のタップも、本体からのメッセージも、ここに来る）
 function tapId(gid) {                                       // gid = ますの通し番号
@@ -389,5 +415,5 @@ if (Q.has('diag')) {
 }
 if (EMBED) { for (const id of ['hud']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } document.body.classList.add('embed'); }
 H.start();
-window.__map3d = { H, state, go, pieces, at, nodes, nodeState, NODE_S, placeLog, NODE_PTS, hideDepth, blocksNode, tapId, refresh };
+window.__map3d = { areaExit, hasNextArea, hasPrevArea, H, state, go, pieces, at, nodes, nodeState, NODE_S, placeLog, NODE_PTS, hideDepth, blocksNode, tapId, refresh };
 post('ready', { area: AREA });

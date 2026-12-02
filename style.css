@@ -325,3 +325,25 @@ html[data-area="1"]{--tape:#f3d36b} html[data-area="2"]{--tape:#f0a9b8} html[dat
 #board .wtray-shade{fill:url(#trayShade)}
 #board .wtray-lip{fill:none;stroke:rgba(255,255,255,.55);stroke-width:2}
 #board .wtray-edge{fill:none;stroke:rgba(91,59,44,.38);stroke-width:2.5}
+
+/* ===== proto5-l: タイトル画面（紙のロゴ・紙のボタン・丘）と、切り絵のアイコン ===== */
+.ic{width:1.45em;height:1.45em;vertical-align:-.3em;margin-right:6px;pointer-events:none}
+#pauseBtn .ic{width:22px;height:22px;margin:0;vertical-align:middle}
+#scrTitle{background:#fbf4e2 url(assets/ui/paper-cream.webp) center/256px;overflow:hidden;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 11vh);gap:12px}
+#scrTitle .thills{position:absolute;left:0;right:0;bottom:0;height:min(68vw,40vh);background:url(assets/ui/title-hills.webp) center bottom/100% 100% no-repeat;pointer-events:none}
+#scrTitle>*:not(.thills):not(.ver){position:relative}
+#scrTitle .deco{gap:2px;align-items:flex-end;margin-bottom:2px;filter:drop-shadow(0 5px 3px rgba(91,59,44,.28))}
+#scrTitle .deco img{width:min(30vw,128px);height:auto;transform-origin:50% 100%;animation:logoup .7s cubic-bezier(.3,1.5,.5,1) both}
+#scrTitle .deco img:nth-child(1){--r:-7deg;animation-delay:.05s}
+#scrTitle .deco img:nth-child(2){--r:2deg;animation-delay:.2s;margin:0 -4px}
+#scrTitle .deco img:nth-child(3){--r:6deg;animation-delay:.35s}
+@keyframes logoup{0%{opacity:0;transform:translateY(40px) scale(.6) rotate(0)}100%{opacity:1;transform:translateY(0) scale(1) rotate(var(--r))}}
+#scrTitle .logo{color:#5b3b2c;font-size:36px}
+#scrTitle .lead{color:#7a5a47;font-weight:700;margin-bottom:14px}
+#scrTitle button.big{background:#f26b50 url(assets/ui/paper-coral.webp) center/200px;color:#fff;border:3px solid #5b3b2c;box-shadow:0 4px 0 rgba(91,59,44,.45);text-shadow:0 1px 0 rgba(91,59,44,.45);font-size:24px;padding:16px 56px}
+#scrTitle button.big:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(91,59,44,.45)}
+#scrTitle button.mid{background:#fffaf0 url(assets/ui/paper-cream.webp) center/200px;color:#5b3b2c;border:3px solid #5b3b2c;box-shadow:0 3px 0 rgba(91,59,44,.35);min-width:220px}
+#scrTitle button.ghost{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+#scrTitle .ver{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+#mapBottom .mapbtn .ic{width:20px;height:20px;margin-right:4px}
+@media (prefers-reduced-motion:reduce){#scrTitle .deco img{animation:none;transform:rotate(var(--r))}}

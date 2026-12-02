@@ -1,5 +1,5 @@
-/* 着せ替え: コインで「背景」と「文字の色」を買って、選べる。
-   背景は CSS の変数（色）を差し替え、文字の色は WP.COLORS（型ごとの色）を差し替える。
+/* 着せ替え: コインで「文字の色」を買って、選べる（背景の着せ替えは廃止。プレイ画面の背景は、エリアで決まる）。
+   文字の色は WP.COLORS（型ごとの色）を差し替える。プレイ中のエリアの背景に合わせて、見えにくい色は、自動で調整する。
    所持・選択中は localStorage に保存（使えない環境でも、その場では動く）。 */
 (function () {
   'use strict';
@@ -11,25 +11,20 @@
     '--bg1': '#faf8f2', '--bg2': '#eee9dc', '--ink': '#23211d', '--sub': '#7a766c', '--slot': '#d3cec1',
     '--panel': '#ffffff', '--panel-line': '#e4e0d6', '--dot': '#d9d4c6', '--dotcur': '#b9b3a1', '--barbg': '#e6e1d4',
     '--veil': 'rgba(246,244,239,.9)', '--veil2': 'rgba(246,244,239,.97)', '--btn': '#23211d', '--btn-ink': '#ffffff',
-    '--shadow-w': 'rgba(255,255,255,.9)', '--sil-f': 'brightness(0)', '--sil-o': '.13', '--halo': 'rgba(255,255,255,.75)', '--pulse': '#f2a98c', '--wcard': 'rgba(255,255,255,.78)', '--wcard-line': '#e8e3d6', '--wcard-sh': 'rgba(0,0,0,.05)'
+    '--shadow-w': 'rgba(255,255,255,.9)', '--sil-f': 'brightness(0)', '--sil-o': '.13', '--halo': 'rgba(255,255,255,.75)', '--pulse': '#f2a98c', '--wcard': 'rgba(255,252,244,.97)', '--wcard-line': '#e8e3d6', '--wcard-sh': 'rgba(0,0,0,.05)'
   };
   function mk(o) { var r = {}, k; for (k in BASE) r[k] = BASE[k]; for (k in o) r[k] = o[k]; return r; }
 
-  var BG = [
-    { id: 'cream', name: 'クリーム', price: 0, vars: mk({}) },
-    { id: 'sky', name: 'そら', price: 30, vars: mk({ '--bg1': '#e8f4ff', '--bg2': '#cfe6fb', '--ink': '#1d2a3a', '--sub': '#5f7185', '--slot': '#b7cde3',
-        '--panel-line': '#cfe0f0', '--dot': '#bcd3e8', '--dotcur': '#8fb0cf', '--barbg': '#d4e5f4', '--veil': 'rgba(232,244,255,.9)', '--veil2': 'rgba(232,244,255,.97)',
-        '--btn': '#1d2a3a', '--wcard': 'rgba(255,255,255,.7)', '--wcard-line': '#cfe0f0' }) },
-    { id: 'forest', name: 'もり', price: 50, vars: mk({ '--bg1': '#eef7ea', '--bg2': '#d6ebcf', '--ink': '#1f2b1d', '--sub': '#5d7557', '--slot': '#bcd3b4',
-        '--panel-line': '#cfe3c7', '--dot': '#c3d9bb', '--dotcur': '#93b58a', '--barbg': '#d5e8cf', '--veil': 'rgba(238,247,234,.9)', '--veil2': 'rgba(238,247,234,.97)',
-        '--btn': '#1f2b1d', '--wcard': 'rgba(255,255,255,.7)', '--wcard-line': '#cfe3c7' }) },
-    { id: 'sunset', name: 'ゆうやけ', price: 80, vars: mk({ '--bg1': '#fff1e4', '--bg2': '#fbd0c0', '--ink': '#3a2220', '--sub': '#8a6560', '--slot': '#ebc4b4',
-        '--panel-line': '#f3d3c6', '--dot': '#efcdbd', '--dotcur': '#d9a595', '--barbg': '#f6d9cc', '--veil': 'rgba(255,241,228,.9)', '--veil2': 'rgba(255,241,228,.97)',
-        '--btn': '#3a2220', '--wcard': 'rgba(255,255,255,.65)', '--wcard-line': '#f3d3c6' }) },
-    { id: 'night', name: 'よぞら', price: 120, vars: mk({ '--bg1': '#1b2240', '--bg2': '#0e1226', '--ink': '#f2efe6', '--sub': '#a9b0c2', '--slot': '#3b4560',
-        '--panel': '#262e52', '--panel-line': '#38426b', '--dot': '#3b4560', '--dotcur': '#6f7aa3', '--barbg': '#2c3560', '--veil': 'rgba(14,18,38,.88)', '--veil2': 'rgba(14,18,38,.97)',
-        '--btn': '#f2efe6', '--btn-ink': '#14182f', '--shadow-w': 'rgba(0,0,0,.4)', '--sil-f': 'brightness(0) invert(1)', '--sil-o': '.16', '--halo': 'rgba(255,255,255,.10)', '--pulse': '#e4846a', '--wcard': 'rgba(255,255,255,.07)', '--wcard-line': '#38426b', '--wcard-sh': 'rgba(0,0,0,.25)' }) }
-  ];
+  // 基本の色（タイトル・ステージ選択・ずかん・きせかえ画面）。背景の着せ替えは、廃止した
+  var BG = [{ id: 'cream', name: 'クリーム', price: 0, vars: mk({}) }];
+  // プレイ画面の背景（エリアごと。Muse の背景の、中央の色（上と下の平均）。色の調整にだけ使う）
+  var AREA_BG = {
+    area1: { id: 'area1', vars: mk({ '--bg1': '#e3e9db', '--bg2': '#dde4d2' }) },
+    area2: { id: 'area2', vars: mk({ '--bg1': '#568668', '--bg2': '#48765a' }) },
+    area3: { id: 'area3', vars: mk({ '--bg1': '#ece9e5', '--bg2': '#e9e6e1' }) },
+    area4: { id: 'area4', vars: mk({ '--bg1': '#afc6e4', '--bg2': '#9eb9dc' }) }
+  };
+  function bgOf(id) { return AREA_BG[id] || BG[0]; }
 
   // ---- 文字の色（型ごとの色） ----
   var PAL = [
@@ -40,7 +35,7 @@
     { id: 'neon', name: 'ネオン', price: 120, colors: { I: '#ff4d6d', C: '#00e5ff', V: '#ffe600', L: '#7cff4d', D: '#4d7cff', O: '#ff4df0', P: '#b04dff', F: '#ff9a3c', J: '#00ffa3' } }
   ];
 
-  var LISTS = { bg: BG, pal: PAL };
+  var LISTS = { pal: PAL };
   function find(kind, id) { var L = LISTS[kind]; for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return L[0]; }
 
   // ---- 保存 ----
@@ -49,7 +44,8 @@
     var o = {};
     try { o = JSON.parse(WP.store.get(KEY, '{}') || '{}') || {}; } catch (e) { o = {}; }
     o.own = o.own || {}; o.eq = o.eq || {};
-    ['bg', 'pal'].forEach(function (k) {
+    o.own.bg = ['cream']; o.eq.bg = 'cream';                    // 背景の着せ替えは廃止（前に買った物は、使わない）
+    ['pal'].forEach(function (k) {
       var base = LISTS[k][0].id;
       o.own[k] = Array.isArray(o.own[k]) && o.own[k].length ? o.own[k] : [base];
       if (o.own[k].indexOf(base) < 0) o.own[k].push(base);
@@ -91,14 +87,15 @@
     return h;
   }
   function effective(palId, bgId) {
-    var p = find('pal', palId), bg = find('bg', bgId), o = {};
+    var p = find('pal', palId), bg = bgOf(bgId), o = {};
     Object.keys(p.colors).forEach(function (k) { o[k] = fitColor(p.colors[k], bg); });
     return o;
   }
 
+  var curBg = 'cream';                                          // 今の背景（cream = 基本 / area1〜4 = プレイ中のエリア）
   // ---- 反映 ----
   function applyBg(id) {
-    var t = find('bg', id), root = document.documentElement, k;
+    var t = BG[0], root = document.documentElement, k;
     for (k in t.vars) root.style.setProperty(k, t.vars[k]);
     var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t.vars['--bg1']);
   }
@@ -107,37 +104,33 @@
     var root = document.documentElement, c = effective(palId, bgId);
     WP.COLORS = {}; Object.keys(c).forEach(function (k) { WP.COLORS[k] = c[k]; root.style.setProperty('--tc-' + k, c[k]); });
   }
-  function applyAll() { applyBg(S.eq.bg); applyPal(S.eq.pal, S.eq.bg); }
+  function applyAll() { applyBg('cream'); applyPal(S.eq.pal, curBg); }
+  // プレイするステージのエリア（1〜4）を決める。背景の絵（CSS の data-area）と、文字の色の調整が、これに合わせて変わる
+  function setArea(k) {
+    var id = 'area' + k; if (!AREA_BG[id]) { curBg = 'cream'; document.documentElement.removeAttribute('data-area'); applyPal(S.eq.pal, curBg); return; }
+    curBg = id; document.documentElement.setAttribute('data-area', String(k)); applyPal(S.eq.pal, id);
+  }
 
   // ---- 画面 ----
-  var tab = 'bg', sel = { bg: null, pal: null };
+  var tab = 'pal', sel = { pal: null };
   var SW = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
 
-  function previewBg(t, i) {
-    var v = t.vars, A = WP.LETTERS.A, B = WP.LETTERS.B, std = effective(S.eq.pal, t.id);
-    return '<svg viewBox="0 0 96 64" width="96" height="64"><defs><linearGradient id="bgp' + i + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + v['--bg1'] + '"/><stop offset="1" stop-color="' + v['--bg2'] + '"/></linearGradient></defs>' +
-      '<rect x="1.5" y="1.5" width="93" height="61" rx="12" fill="url(#bgp' + i + ')" stroke="' + v['--panel-line'] + '" stroke-width="2"/>' +
-      '<g transform="translate(14 9) scale(.46)">' + A.map(function (p) { return '<path d="' + p.d + '" ' + SW + ' stroke="' + std[p.t] + '" stroke-width="12"/>'; }).join('') + '</g>' +
-      '<g transform="translate(52 9) scale(.46)">' + B.map(function (p) { return '<path d="' + p.d + '" ' + SW + ' stroke="' + v['--slot'] + '" stroke-width="12"/>'; }).join('') + '</g></svg>';
-  }
   function previewPal(p) {
-    var types = ['I', 'V', 'C', 'L', 'D'], o = '<svg viewBox="0 0 96 64" width="96" height="64">', ec = effective(p.id, S.eq.bg);
+    var types = ['I', 'V', 'C', 'L', 'D'], o = '<svg viewBox="0 0 96 64" width="96" height="64">', ec = effective(p.id, 'cream');
     types.forEach(function (t, i) { o += '<g transform="translate(' + (1 + i * 19) + ' 14) scale(.34)"><path d="' + WP.CANON[t] + '" ' + SW + ' stroke="' + ec[t] + '" stroke-width="13"/></g>'; });
     return o + '</svg>';
   }
 
   function render() {
-    var list = LISTS[tab], cur = S.eq[tab];
-    if (!sel[tab]) sel[tab] = cur;
+    var list = LISTS.pal, cur = S.eq.pal;
+    if (!sel.pal) sel.pal = cur;
     $('#shopCoins').textContent = '🪙 ' + WP.fx.coinTotal();
-    $('#tabBg').classList.toggle('on', tab === 'bg'); $('#tabPal').classList.toggle('on', tab === 'pal');
-    $('#shopList').innerHTML = list.map(function (it, i) {
-      var owned = S.own[tab].indexOf(it.id) >= 0, eq = it.id === cur;
+    $('#shopList').innerHTML = list.map(function (it) {
+      var owned = S.own.pal.indexOf(it.id) >= 0, eq = it.id === cur;
       var tag = eq ? '<span class="tag eq">✓ つかっている</span>' : owned ? '<span class="tag">もっている</span>' : '<span class="tag">🪙 ' + it.price + '</span>';
-      return '<button type="button" class="shopitem' + (it.id === sel[tab] ? ' sel' : '') + '" data-id="' + it.id + '"><span class="pv">' +
-        (tab === 'bg' ? previewBg(it, i) : previewPal(it)) + '</span><span class="nm">' + it.name + '</span>' + tag + '</button>';
+      return '<button type="button" class="shopitem' + (it.id === sel.pal ? ' sel' : '') + '" data-id="' + it.id + '"><span class="pv">' + previewPal(it) + '</span><span class="nm">' + it.name + '</span>' + tag + '</button>';
     }).join('');
-    var it2 = find(tab, sel[tab]), own2 = S.own[tab].indexOf(it2.id) >= 0, btn = $('#btnShopAct'), msg = $('#shopMsg'), coins = WP.fx.coinTotal();
+    var it2 = find('pal', sel.pal), own2 = S.own.pal.indexOf(it2.id) >= 0, btn = $('#btnShopAct'), msg = $('#shopMsg'), coins = WP.fx.coinTotal();
     msg.textContent = '';
     if (it2.id === cur) { btn.textContent = 'つかっている'; btn.disabled = true; }
     else if (own2) { btn.textContent = 'つかう'; btn.disabled = false; }
@@ -146,32 +139,31 @@
   }
 
   function act() {
-    var it = find(tab, sel[tab]), own = S.own[tab].indexOf(it.id) >= 0, btn = $('#btnShopAct'), r = btn.getBoundingClientRect();
+    var it = find('pal', sel.pal), own = S.own.pal.indexOf(it.id) >= 0, btn = $('#btnShopAct'), r = btn.getBoundingClientRect();
     if (!own) {
       if (!WP.fx.spend(it.price)) { render(); return; }
-      S.own[tab].push(it.id);
+      S.own.pal.push(it.id);
       WP.audio.coin(); WP.fx.ringView(r.left + r.width / 2, r.top + r.height / 2, '#f6c542', 90); WP.fx.burstView(r.left + r.width / 2, r.top + r.height / 2, '#f6c542', 14);
     } else { WP.audio.star(1); }
-    S.eq[tab] = it.id; save();
-    if (tab === 'bg') { applyBg(it.id); applyPal(S.eq.pal, it.id); } else applyPal(it.id, S.eq.bg);
+    S.eq.pal = it.id; save();
+    applyPal(it.id, curBg);
     render();
   }
 
-  $('#tabBg').addEventListener('click', function () { tab = 'bg'; render(); });
-  $('#tabPal').addEventListener('click', function () { tab = 'pal'; render(); });
   $('#shopList').addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.shopitem'); if (!b) return;
-    sel[tab] = b.getAttribute('data-id'); render();
+    sel.pal = b.getAttribute('data-id'); render();
   });
   $('#btnShopAct').addEventListener('click', function () { WP.audio.unlock(); act(); });
 
   WP.shop = {
-    open: function () { tab = 'bg'; sel.bg = S.eq.bg; sel.pal = S.eq.pal; render(); },
+    open: function () { sel.pal = S.eq.pal; render(); },
+    setArea: setArea, area: function () { return curBg; },
     state: function () { return JSON.parse(JSON.stringify(S)); },
     effective: effective, floor: function () { return FLOOR; },
     refresh: function () { var el = $('#scrShop'); if (el && !el.hidden) render(); },
-    data: function () { return { bg: BG.map(function (i) { return { id: i.id, vars: i.vars }; }), pal: PAL.map(function (i) { return { id: i.id, colors: i.colors }; }) }; },
-    items: function () { return { bg: BG.map(function (i) { return i.id; }), pal: PAL.map(function (i) { return i.id; }) }; },
+    data: function () { return { bg: [BG[0]].concat([1, 2, 3, 4].map(function (k) { return AREA_BG['area' + k]; })).map(function (i) { return { id: i.id, vars: i.vars }; }), pal: PAL.map(function (i) { return { id: i.id, colors: i.colors }; }) }; },
+    items: function () { return { pal: PAL.map(function (i) { return i.id; }) }; },
     reset: function () { WP.store.set(KEY, '{}'); S = load(); applyAll(); render(); }
   };
 

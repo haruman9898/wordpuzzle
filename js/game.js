@@ -254,6 +254,7 @@
       p.inner = el('g', { 'class': 'pinner' }, p.tilt);
       p.angle = 0;
       el('path', { 'class': 'pshadow', d: p.d, 'stroke-width': sw }, p.inner);
+      el('path', { 'class': 'pedge', d: p.d, 'stroke-width': sw + 4 }, p.inner);        // 切り口（薄い白い縁）
       p.pathEl = el('path', { 'class': 'pp', d: p.d, 'stroke-width': sw, stroke: p.color }, p.inner);
       if (cfg.GLOSS) el('path', { 'class': 'phi', d: p.d, 'stroke-width': sw * 0.28, transform: 'translate(-1.6 -1.8)' }, p.inner);
       samplePts(p);

@@ -131,7 +131,7 @@
     $('#resStars').innerHTML = stars(0);
     $('#resTime').textContent = 'タイム ' + sec.toFixed(1) + '秒';
     $('#resBest').textContent = 'ベスト ' + '★'.repeat(Math.max(n, before)) + '☆'.repeat(3 - Math.max(n, before));
-    $('#resCoins').textContent = '🪙 +' + run.coins;
+    $('#resCoins').innerHTML = '<img class="ic cn" src="assets/ui/icon-coin.webp" alt="コイン"> ' + '+' + run.coins;
     $('#resPics').innerHTML = run.words.map(function (w) {
       return WP.pics.has(w) ? '<img src="' + WP.pics.url(w) + '" alt="' + w + '" style="transform:' + WP.pics.transformOf(w) + '">' : '<span class="chip seen">' + w + '</span>';
     }).join('');

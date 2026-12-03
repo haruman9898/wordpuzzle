@@ -55,7 +55,7 @@
     $('#mapAreaNo').textContent = 'AREA ' + area; $('#mapAreaName').textContent = art.areaName(area);   // エリア5以降は、仮の見た目（4エリアのくり返し）
     $('#mapPrev').disabled = area <= 1 || !areaOpen(area - 1);
     $('#mapNext').disabled = area >= areaCount() || !areaOpen(area + 1);
-    $('#selCoins').textContent = '🪙 ' + WP.fx.coinTotal();
+    $('#selCoins').innerHTML = '<img class="ic cn" src="assets/ui/icon-coin.webp" alt="コイン"> ' + WP.fx.coinTotal();
   }
   function showBanner(k) {
     banner.innerHTML = '<small>AREA ' + k + '</small>' + art.areaName(k);

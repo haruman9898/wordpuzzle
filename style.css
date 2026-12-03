@@ -433,3 +433,23 @@ html:not(.dev) #scrTitle .ver{display:none}
 #mapLoading.out{opacity:0;pointer-events:none}
 #mapLoading.out>*{animation:none}
 #resNote.end{color:#5b3b2c;font-weight:800;font-size:16px;line-height:1.6;margin:8px 0 12px}
+
+/* ===== proto5-x: クリア・失敗・一時停止の画面（紙のカード） ===== */
+#scrResult.veil,#scrFail.veil{background:rgba(74,47,34,.68)}
+#scrPause.veil.solid{background:rgba(74,47,34,.97)}
+#scrResult .card,#scrFail .card,#scrPause .card{position:relative;background:#fff8e8 url(assets/ui/paper-cream.webp) center/200px;border:3px solid #5b3b2c;border-radius:26px;box-shadow:0 8px 0 rgba(91,59,44,.4);color:#5b3b2c;padding-top:30px}
+#scrResult .card{rotate:-.6deg} #scrFail .card{rotate:.6deg}
+.ctape{position:absolute;top:-15px;left:50%;width:118px;height:36px;margin-left:-59px;rotate:-3deg;background:url(assets/ui/tape-yellow.webp) center/100% 100% no-repeat;pointer-events:none}
+.ctape.tape-p{background-image:url(assets/ui/tape-pink.webp);rotate:2.5deg} .ctape.tape-b{background-image:url(assets/ui/tape-blue.webp)}
+#scrResult .card h2,#scrFail .card h2,#scrPause .card h2{font-family:"Hiragino Maru Gothic ProN","Arial Rounded MT Bold",-apple-system,"Hiragino Sans",sans-serif;font-weight:900;letter-spacing:.05em;text-shadow:0 2px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff}
+#resTitle{color:#e4572e;font-size:28px} #scrFail h2{color:#17a5a8;font-size:30px} #scrPause h2{color:#5b3b2c}
+#scrResult .card p,#scrFail .card p{color:#5b3b2c;font-weight:700}
+#scrResult .card .note,#scrFail .card .note{color:#8a6a55}
+#resStars .st{color:#e9dcc2;-webkit-text-stroke:2px #5b3b2c;paint-order:stroke fill;text-shadow:0 3px 0 rgba(91,59,44,.25)}
+#resStars .st.on{color:#f6c542}
+#resBest{letter-spacing:.1em}
+.ic.cn{width:1.3em;height:1.3em;vertical-align:-.28em;margin-right:2px}
+#scrResult button.big,#scrFail button.big,#scrPause button.big{background:#f26b50 url(assets/ui/paper-coral.webp) center/200px;color:#fff;border:3px solid #5b3b2c;box-shadow:0 4px 0 rgba(91,59,44,.45);text-shadow:0 1px 0 rgba(91,59,44,.45);min-width:220px}
+#scrResult button.mid{background:#fffaf0 url(assets/ui/paper-cream.webp) center/200px;color:#5b3b2c;border:3px solid #5b3b2c;box-shadow:0 3px 0 rgba(91,59,44,.35)}
+#scrResult button.big:active,#scrFail button.big:active,#scrPause button.big:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(91,59,44,.45)}
+#scrResult button.ghost,#scrFail button.ghost,#scrPause button.ghost{color:#8a6a55;font-weight:800}

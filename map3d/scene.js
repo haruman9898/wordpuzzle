@@ -13,7 +13,7 @@ const BASE = '../assets/map/area' + AREA + '/', COMMON = '../assets/map/common/'
 const GX = 12, GZ = 35.62;                                 // 地面の絵を貼る範囲（世界の座標。x: -12〜12 / z: -35.62〜35.62。絵は 1179×3500 なので、横 24 に対して縦 71.2）
 const AHEAD_U = Number(Q.get('ahead') || 0.3) * 46;         // 主人公の、どれだけ先まで立っているか（世界の長さ。以前の道の全長 46 に対する割合 × 46）
 const DOWN = Q.get('dir') === 'down';                     // ?dir=down: 画面の上から下へ進む（比較用。既定は、下から上）
-const PITCH = Number(Q.get('pitch') || 40), DIST = Number(Q.get('dist') || 44), LEAD_U = Number(Q.get('lead') || 0.07) * 46;   // カメラの角度・距離、主人公より先を見る量（世界の長さ）
+const PITCH = Number(Q.get('pitch') || 36), DIST = Number(Q.get('dist') || 29), FOV = Number(Q.get('fov') || 38), LEAD_U = Number(Q.get('lead') || 0.07) * 46;   // カメラの角度・距離、主人公より先を見る量（世界の長さ）
 
 const loadImg = (name, base) => new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(() => res(i), () => res(i)); i.onerror = () => rej(new Error('load ' + name)); i.src = (base || BASE) + name + (VER ? '?v=' + VER : ''); });
 const path = await (await fetch(BASE + 'path.json' + (VER ? '?v=' + VER : ''))).json();
@@ -101,9 +101,9 @@ const NODE_S = [0.12, 0.31, 0.5, 0.69, 0.88].map(sOf);     // ます1〜4 と、
 
 const H = createHarness({
   ground: GROUND, bounds: { x0: -GX, x1: GX, z0: -GZ, z1: GZ }, autoOpen: false,
-  view: { pitch: PITCH, dist: DIST, target: [0, 0, 0] }, heroHeight: 3.2,
-  light: { shadowExtent: 34, mapSize: 2048 },
-  lens: { maxBlur: Number(Q.get('blur') || 3), focusBand: 0.34, haze: DEF.haze, hazeAmount: AREA === 1 ? 0.3 : 0.18 },
+  view: { pitch: PITCH, dist: DIST, fov: FOV, target: [0, 0, 0] }, heroHeight: 3.2,
+  light: { shadowExtent: 34, mapSize: 2048, softness: Number(Q.get('soft') || 0.1), skyIntensity: Number(Q.get('sky') || 0.28) },   // 影をくっきり（softness を小さく）、空の光を弱めて、影と明るさの差を出す
+  lens: { maxBlur: Number(Q.get('blur') || 4), focusBand: 0.34, haze: DEF.haze, hazeStart: Number(Q.get('hs') || 24), hazeEnd: Number(Q.get('he') || 62), hazeAmount: Number(Q.get('haze') || 0.7) },   // 遠くを、かすみで、ふんわり消す（地面の端が、見えないように）
 });
 const { THREE } = H;
 
@@ -116,18 +116,27 @@ const gTex = new THREE.Texture(IMG['ground']); gTex.colorSpace = THREE.SRGBColor
 const gNormal = H.paper.normalMap.clone(); gNormal.repeat.set(2 * GX / 5, 2 * GZ / 5); gNormal.needsUpdate = true;
 const gPlane = new THREE.Mesh(new THREE.PlaneGeometry(2 * GX, 2 * GZ), paperMaterial({ map: gTex, normalMap: gNormal, normalScale: 0.9 }));
 gPlane.rotation.x = -Math.PI / 2; gPlane.position.set(0, 0.012, 0); gPlane.receiveShadow = true; H.scene.add(gPlane);
-// 絵の外側（縁）: 絵の端の1列を、外へ引き伸ばした紙を敷く。絵の端が、無地に突然変わらないように（遠くはぼけるので、これで十分）
+// 絵の外側（縁）: 絵の端の1列を、外へ引き伸ばした紙を敷き、その紙を、外へ向かって、エリアのかすみの色に溶かす。
+// さらに外は、かすみの色の無地。広角のレンズでは、絵の端が見えるので、引き伸ばしの筋が見えないよう、かすみに消えていくようにする。
 {
   const img = IMG['ground'], iw = img.naturalWidth, ih = img.naturalHeight, M = 40;
-  const strip = (sx, sy, sw, sh, cw, ch, w, d, x, z) => {
-    const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+  const hz = new THREE.Color(DEF.haze), hzCss = '#' + hz.getHexString();
+  // fade = 'up' | 'down' | 'left' | 'right': 絵から離れる向き（キャンバスの、上・下・左・右）。その向きに、かすみの色へ
+  const strip = (sx, sy, sw, sh, cw, ch, w, d, x, z, fade) => {
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+    const gr = fade === 'up' ? g.createLinearGradient(0, ch, 0, 0) : fade === 'down' ? g.createLinearGradient(0, 0, 0, ch) : fade === 'left' ? g.createLinearGradient(cw, 0, 0, 0) : g.createLinearGradient(0, 0, cw, 0);
+    const rgba = (a) => { const q = new THREE.Color(hzCss); return 'rgba(' + Math.round(q.r * 255) + ',' + Math.round(q.g * 255) + ',' + Math.round(q.b * 255) + ',' + a + ')'; };
+    gr.addColorStop(0, rgba(0.45)); gr.addColorStop(0.05, rgba(0.88)); gr.addColorStop(0.12, rgba(1)); gr.addColorStop(1, rgba(1));
+    g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), paperMaterial({ map: t })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.01, z); m.receiveShadow = true; H.scene.add(m);
   };
-  strip(0, 0, 2, ih, 32, 512, M, 2 * GZ, -GX - M / 2, 0);                  // 左
-  strip(iw - 2, 0, 2, ih, 32, 512, M, 2 * GZ, GX + M / 2, 0);              // 右
-  strip(0, 0, iw, 2, 512, 32, 2 * GX, M, 0, -GZ - M / 2);                  // 奥
-  strip(0, ih - 2, iw, 2, 512, 32, 2 * GX, M, 0, GZ + M / 2);              // 手前
+  strip(0, 0, 2, ih, 32, 512, M, 2 * GZ, -GX - M / 2, 0, 'left');           // 左
+  strip(iw - 2, 0, 2, ih, 32, 512, M, 2 * GZ, GX + M / 2, 0, 'right');      // 右
+  strip(0, 0, iw, 2, 512, 32, 2 * GX, M, 0, -GZ - M / 2, 'up');             // 奥
+  strip(0, ih - 2, iw, 2, 512, 32, 2 * GX, M, 0, GZ + M / 2, 'down');       // 手前
+  // さらに外（角も）: かすみの色の無地
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), paperMaterial({ color: hz })); far.rotation.x = -Math.PI / 2; far.position.set(0, 0.005, 0); far.receiveShadow = false; H.scene.add(far);
 }
 
 // ---- 飾り ----

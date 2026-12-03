@@ -12,19 +12,19 @@
   var host = $('#mapHost'), fade = $('#mapFade'), banner = $('#mapBanner');
   var S = { area: 1, at: 1, tok: 0, busy: false, svg: null, hero: null, flip: null, lens: [], road: null, uid: 0, bubbleOn: null };
 
-  function areaCount() { return Math.ceil(WP.STAGES.length / PER); }
+  function areaCount() { return Math.ceil(WP.MAX_STAGE / PER); }
   function areaOf(id) { return Math.ceil(id / PER); }
   function idOf(area, i) { return (area - 1) * PER + i + 1; }                     // i = 0..4
-  function inArea(area, id) { return id >= idOf(area, 0) && id <= idOf(area, PER - 1) && id <= WP.STAGES.length; }
-  function highest() { var h = 1; for (var i = 1; i <= WP.STAGES.length; i++) if (WP.progress.unlocked(i)) h = i; return h; }
+  function inArea(area, id) { return id >= idOf(area, 0) && id <= idOf(area, PER - 1) && id <= WP.MAX_STAGE; }
+  function highest() { var h = 1; for (var i = 1; i <= WP.MAX_STAGE; i++) if (WP.progress.unlocked(i)) h = i; return h; }
   function stateOf(id) { if (!WP.progress.unlocked(id)) return 'locked'; return WP.progress.stars(id) > 0 ? 'done' : 'open'; }
-  function areaOpen(k) { return WP.progress.reached(idOf(k, 0)); }       // 有料の壁があっても、そのエリアまでは、見に行ける
+  function areaOpen(k) { return k >= 1 && k <= areaCount() && WP.progress.reached(idOf(k, 0)); }       // 有料の壁があっても、そのエリアまでは、見に行ける
   function lockFromNow() { return WP.progress.paid() ? 0 : WP.FREE_STAGES + 1; }       // 立体マップに、無料版の壁の位置を知らせる
   function nextOpenOf(k) { return k < areaCount() && areaOpen(k + 1); }
 
   function load() { try { var o = JSON.parse(WP.store.get(KEY, '{}') || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
   function save() { WP.store.set(KEY, JSON.stringify({ at: S.at })); }
-  function setAt(id) { S.at = Math.max(1, Math.min(WP.STAGES.length, id)); save(); }
+  function setAt(id) { S.at = Math.max(1, Math.min(WP.MAX_STAGE, id)); save(); }
 
   function later(ms, fn) { var t = S.tok; return setTimeout(function () { if (t === S.tok) fn(); }, ms); }
   function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -68,7 +68,7 @@
     setTimeout(function () { if (scr.hidden) { fade.classList.remove('on'); return; } show({}); setTimeout(function () { fade.classList.remove('on'); }, 250); }, 380);
   }
   window.addEventListener('message', function (e) {
-    var d = e.data; if (e.origin !== location.origin || !d || d.wp !== 'map3d') return;
+    var d = e.data; if (e.origin !== location.origin || e.source !== M3.frame.contentWindow || !d || d.wp !== 'map3d') return;   // 同じ場所の、自分の iframe からだけ
     if (d.evt === 'ready') {
       if (d.area !== M3.area) return;                  // 前のエリアの iframe の返事は、無視する
       clearTimeout(M3.timer); M3.ready = true; M3.loading = false;
@@ -98,7 +98,7 @@
     s += art.backdrop(area, S.uid) + art.road(area) + art.foreground(area);
     var P = art.PTS, a = art.AREAS[(area - 1) % art.AREAS.length], i, id;
     for (i = PER - 1; i >= 0; i--) {                       // 奥（上）から手前へ
-      id = idOf(area, i); if (id > WP.STAGES.length) continue;
+      id = idOf(area, i); if (id > WP.MAX_STAGE) continue;
       var st = stateOf(id), stars = WP.progress.stars(id);
       s += (i === PER - 1) ? art.gate(id, P[i][0], P[i][1], a.gate, st, stars) : art.node(id, P[i][0], P[i][1], st, stars);
     }
@@ -257,8 +257,8 @@
       if (ready3d(area0)) {                                  // 立体マップ: 進み具合と主人公の位置を渡す。歩く・ゲートも、向こうで行う
         setLayer(true); S.area = area0; S.bubbleOn = null; header(area0);
         var adv = opts.from && opts.first, nx = opts.from ? opts.from + 1 : 0;
-        S.gateNext = (adv && opts.from % PER === 0 && nx <= WP.STAGES.length && WP.progress.unlocked(nx)) ? nx : 0;
-        S.busy = !!(adv && WP.progress.unlocked(nx) && nx <= WP.STAGES.length);
+        S.gateNext = (adv && opts.from % PER === 0 && nx <= WP.MAX_STAGE && WP.progress.unlocked(nx)) ? nx : 0;
+        S.busy = !!(adv && WP.progress.unlocked(nx) && nx <= WP.MAX_STAGE);
         send({ cmd: 'refresh', lockFrom: lockFromNow(), nextOpen: nextOpenOf(area0), at: S.at, from: opts.from || 0, first: !!opts.first });
         later(20000, function () { S.busy = false; });   // 返事が来なくても、操作できなくならないように
         return;
@@ -269,13 +269,13 @@
     render(area0);
     placeHero(lenOfId(S.at), true);
     var next = opts.from ? opts.from + 1 : 0;
-    if (opts.from && opts.first && next <= WP.STAGES.length && WP.progress.unlocked(next)) {
+    if (opts.from && opts.first && next <= WP.MAX_STAGE && WP.progress.unlocked(next)) {
       S.busy = true;
       if (areaOf(next) !== areaOf(opts.from)) later(500, function () { enterArea(next); });
       else later(550, function () { walk(lenOfId(S.at), lenOfId(next), function () { arrive(next); }); });
     } else if (stateOf(S.at) === 'open') {
       showBubble(S.at);                                // まだ遊んでいないますには、最初から吹き出しを出す
-    } else if (opts.from && !opts.first && S.at % PER === 0 && S.at < WP.STAGES.length && WP.progress.unlocked(S.at + 1)) {
+    } else if (opts.from && !opts.first && S.at % PER === 0 && S.at < WP.MAX_STAGE && WP.progress.unlocked(S.at + 1)) {
       /* ゲートで、やり直した後: 何もしない（ゲートをタップで、また遊べる） */
     }
   }
@@ -313,7 +313,7 @@
     pause: function () { if (M3.ready) send({ cmd: 'pause' }); },        // 地図を離れる時: 立体マップの描画を止める
     show: show, tapNode: tapNode, view: view, setAt: setAt, start: start,
     state: function () { return { area: S.area, at: S.at, busy: S.busy, bubble: S.bubbleOn, heroVisible: heroShown(), walking: !!S.hero && S.hero.classList.contains('walking'), is3d: M3.on, ready3d: M3.ready, area3d: M3.area, failed3d: M3.failed }; },
-    nodes: function () { var o = []; for (var i = 0; i < PER; i++) { var id = idOf(S.area, i); if (id <= WP.STAGES.length) o.push({ id: id, state: stateOf(id) }); } return o; },
+    nodes: function () { var o = []; for (var i = 0; i < PER; i++) { var id = idOf(S.area, i); if (id <= WP.MAX_STAGE) o.push({ id: id, state: stateOf(id) }); } return o; },
     areas: areaCount, PER: PER
   };
 })();

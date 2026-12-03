@@ -162,5 +162,6 @@
   }
   function foreground(k) { var a = AREAS[(k - 1) % AREAS.length]; return a.img ? '' : a.fg(); }
 
-  WP.mapart = { PTS: PTS, ENTRY: ENTRY, AREAS: AREAS, backdrop: backdrop, road: roadSvg, foreground: foreground, node: node, gate: gate, bubble: bubble, hero: heroArt, count: AREAS.length };
+  var NAMES = ['もじのまち', 'もじのもり', 'もじのうみ', 'もじのそら', 'もじのおか', 'もじのあき', 'もじのゆき', 'もじのはな', 'もじのほし', 'もじのにじ'];   // 全10エリアの名前（Muse の絵の題材どおり）。2.5D の予備マップの絵は、4種類のくり返し
+  WP.mapart = { areaName: function (k) { return NAMES[(k - 1) % NAMES.length]; }, PTS: PTS, ENTRY: ENTRY, AREAS: AREAS, backdrop: backdrop, road: roadSvg, foreground: foreground, node: node, gate: gate, bubble: bubble, hero: heroArt, count: AREAS.length };
 })();

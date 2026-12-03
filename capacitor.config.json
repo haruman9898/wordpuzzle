@@ -1,6 +1,6 @@
 {
   "appId": "com.example.wordpuzzle",
-  "appName": "もじパズル",
+  "appName": "Alphasnap!",
   "webDir": "www",
   "ios": { "contentInset": "never", "backgroundColor": "#f6f4ef" }
 }

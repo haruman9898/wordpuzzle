@@ -22,7 +22,7 @@
 - `index.html` / `style.css` / `js/` — `config` 定数、`letters` 文字データ、`words` 全222語（カテゴリ別）、`stages` 全50ステージの定義（データ駆動の表 `TABLE`）・出題・星・進行の保存、`audio`、`haptics`、`fx` 演出（コイン・火花・揺れ）、`shop` 着せ替え（文字の色。背景の着せ替えは廃止）と、プレイ画面のエリア別の色の調整、`pics` 単語のイラスト（完成時に表示）、`book` 単語図鑑、`mapart` ステージ選択マップの絵（仮。コードで描いた SVG）、`map` ステージ選択マップ（主人公が道を歩く・エリア移動）、`game` 盤面（ドラッグ・吸着・はめる）、`flow` 画面遷移・タイマー、`dev` 開発メニュー
 - `assets/images/words/` — Muse 作成の単語イラスト210枚（ペーパークラフト版）（透明な背景の WebP、256px、小文字の単語名）。基準の絵は `docs/art/anchor-cow.webp`。新しい絵は同じ画風・同じ形式で足し、新しい絵は、先に `python3 tools/clean_pics.py <入力> <出力>` で、余白の細い枠線や欠片を消し、`python3 tools/measure_pics.py` の出力を `js/pics.js` の `META` に貼る（絵の位置・大きさのそろえに使う）。公開用のファイル集め（`pages.yml`）に `assets` を含めること。
 - 診断表示と開発メニューは、URL に `?dev=1` を付けた時だけ出る（保存される。`?dev=0` で消える）。製品版では不要。
-- JS / CSS を変えたら、`index.html` の `?v=` と `WP.BUILD`（例 `proto5-t`）を全部同じ新しい値に置き換える（iPhone のキャッシュ対策）。
+- JS / CSS を変えたら、`index.html` の `?v=` と `WP.BUILD`（例 `proto5-v`）を全部同じ新しい値に置き換える（iPhone のキャッシュ対策）。
 - `tests/e2e/` — Playwright の動作確認（`README.md` 参照）。時間のかかる処理は、世代番号（`gen`）を確かめてから実行する。CSS アニメーションは、`transform` 属性を持つ要素にかけない（属性が上書きされる）。
 - `.github/workflows/pages.yml` — `main` への push で GitHub Pages に公開（サイト用ファイルだけを集めて公開する）
 

@@ -42,6 +42,7 @@
     $('#bookTabs').innerHTML = WP.CATEGORIES.map(function (c) {
       return '<button type="button" class="tab' + (c.id === tab ? ' on' : '') + '" data-c="' + c.id + '">' + c.name + '<small>' + catCount(c) + '/' + c.words.length + '</small></button>';
     }).join('');
+    var on = $('#bookTabs .tab.on'); if (on && on.scrollIntoView) { try { var tb = $('#bookTabs'); tb.scrollLeft = Math.max(0, on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2); } catch (e) { /* 動かせなくても、そのまま */ } }   // 選んだタブを、なるべく真ん中に
     var cat = WP.CATEGORIES.filter(function (c) { return c.id === tab; })[0] || WP.CATEGORIES[0];
     var pics = cat.words.filter(function (w) { return WP.pics.has(w); }), texts = cat.words.filter(function (w) { return !WP.pics.has(w); });
     var o = pics.map(function (w) {

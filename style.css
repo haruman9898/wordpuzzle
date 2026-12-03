@@ -381,3 +381,8 @@ html[data-area="1"]{--tape:#f3d36b} html[data-area="2"]{--tape:#f0a9b8} html[dat
 #paywall .card .note{color:#8a6a55}
 #paywall button.big{background:#f26b50 url(assets/ui/paper-coral.webp) center/200px;border:3px solid #5b3b2c;margin-top:8px}
 html:not(.dev) .devonly{display:none}
+
+/* ===== proto5-t: ずかんのタブを、指で横にスワイプできるように ===== */
+#bookTabs{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+#bookTabs::-webkit-scrollbar{display:none}
+#bookTabs::after{content:'';flex:0 0 12px}

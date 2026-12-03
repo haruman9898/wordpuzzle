@@ -20,7 +20,7 @@ const actText = p => p.evaluate(()=>({t:document.querySelector('#btnShopAct').te
 
   // ---- 着せ替え ----
   await p.goto(BASE+'/index.html?dev=1'); await p.waitForTimeout(300);
-  await p.evaluate(()=>{ WP.shop.reset(); WP.fx.resetCoins(); WP.fx.addCoins(100); });
+  await p.evaluate(()=>{ WP.shop.reset(); WP.fx.resetCoins(); WP.fx.addCoins(1000); });
   await p.click('#btnTitleShop'); await p.waitForTimeout(200);
   ok(await p.evaluate(()=>WP.flow.state())==='shop','shop opens from the title');
   ok(await p.evaluate(()=>document.querySelectorAll('#shopList .shopitem').length)===5,'5 color sets listed (the background tab is gone)');
@@ -28,10 +28,11 @@ const actText = p => p.evaluate(()=>({t:document.querySelector('#btnShopAct').te
   let a = await actText(p); ok(a.d && a.t.includes('つかっている'),'default color set is equipped (button disabled)');
   await p.screenshot({path:OUT+'/h2_shop_pal.png'});
   await p.click('.shopitem[data-id="pop"]'); a = await actText(p);
-  ok(!a.d && a.t.includes('50'),'pop costs 50 and can be bought ('+a.t+')');
+  ok(!a.d && a.t.includes('500'),'pop costs 500 and can be bought ('+a.t+')');
   await p.click('#btnShopAct'); await p.waitForTimeout(150);
   ok(await p.evaluate(()=>WP.COLORS.I)==='#ff3b3b','pop colors applied');
-  ok(await coins(p)===50,'50 coins spent (50 left)');
+  ok(await coins(p)===500,'500 coins spent (500 left)');
+  { const pr = await p.evaluate(()=>WP.shop.items && 0); const prices = await p.evaluate(()=>[...document.querySelectorAll('#shopList .shopitem')].map(e=>e.textContent.replace(/\s+/g,' ')).join(' | ')); ok(/300/.test(prices)&&/800/.test(prices)&&/1200/.test(prices),'prices shown: pastel 300 / pop 500 / blue-grey 800 / neon 1200 ('+prices+')'); }
   // 前に保存した背景の選択は、使わない
   await p.evaluate(()=>{ WP.store.set('wp.shop.v1', JSON.stringify({own:{bg:['cream','night'],pal:['standard','pop']},eq:{bg:'night',pal:'pop'}})); });
   await p.reload(); await p.waitForTimeout(400);

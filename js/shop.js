@@ -35,10 +35,10 @@
   // ---- 文字の色（型ごとの色） ----
   var PAL = [
     { id: 'standard', name: 'ふつう', price: 0, colors: { I: '#e4572e', C: '#17a5a8', V: '#e8b100', L: '#6aa332', D: '#2e86ab', O: '#a23b72', P: '#7b2cbf', F: '#f18f01', J: '#0b8a63' } },
-    { id: 'pastel', name: 'パステル', price: 30, colors: { I: '#f08a7c', C: '#6fcfcb', V: '#f3cf62', L: '#9cca78', D: '#7db4d1', O: '#c77aa2', P: '#a98ae0', F: '#f5b25e', J: '#58b99a' } },
-    { id: 'pop', name: 'ポップ', price: 50, colors: { I: '#ff3b3b', C: '#00c2d1', V: '#ffd400', L: '#3ddc4a', D: '#2f6bff', O: '#e6199a', P: '#8a2be2', F: '#ff8a00', J: '#00a86b' } },
-    { id: 'mono', name: 'ブルーグレー', price: 80, colors: { I: '#5b6b85', C: '#7d8ea8', V: '#44546e', L: '#8b9cb5', D: '#33445f', O: '#6d7d96', P: '#4b5b76', F: '#93a3bb', J: '#576781' } },
-    { id: 'neon', name: 'ネオン', price: 120, colors: { I: '#ff4d6d', C: '#00e5ff', V: '#ffe600', L: '#7cff4d', D: '#4d7cff', O: '#ff4df0', P: '#b04dff', F: '#ff9a3c', J: '#00ffa3' } }
+    { id: 'pastel', name: 'パステル', price: 300, colors: { I: '#f08a7c', C: '#6fcfcb', V: '#f3cf62', L: '#9cca78', D: '#7db4d1', O: '#c77aa2', P: '#a98ae0', F: '#f5b25e', J: '#58b99a' } },
+    { id: 'pop', name: 'ポップ', price: 500, colors: { I: '#ff3b3b', C: '#00c2d1', V: '#ffd400', L: '#3ddc4a', D: '#2f6bff', O: '#e6199a', P: '#8a2be2', F: '#ff8a00', J: '#00a86b' } },
+    { id: 'mono', name: 'ブルーグレー', price: 800, colors: { I: '#5b6b85', C: '#7d8ea8', V: '#44546e', L: '#8b9cb5', D: '#33445f', O: '#6d7d96', P: '#4b5b76', F: '#93a3bb', J: '#576781' } },
+    { id: 'neon', name: 'ネオン', price: 1200, colors: { I: '#ff4d6d', C: '#00e5ff', V: '#ffe600', L: '#7cff4d', D: '#4d7cff', O: '#ff4df0', P: '#b04dff', F: '#ff9a3c', J: '#00ffa3' } }
   ];
 
   var LISTS = { pal: PAL };

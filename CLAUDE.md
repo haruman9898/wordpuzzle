@@ -48,6 +48,10 @@
 - `vendor/` — three.js（0.187.0）と papercraft（コミット `30e9aaf`）を、無加工で置いてある。**CDN は使わない**。出どころ・checksum・取り込んだ範囲は `vendor/VENDOR.md`。変えたら、ディレクトリ名の版を改める。`npx skills add` は使わない。
 - `assets/map/areaN/` — Muse のマップ用カード絵（エリア N。WebP。ゲート・地面・飾り）と、地面の絵から取り出した道の中心線 `path.json`（`python3 tools/extract_road.py <地面の絵> <path.json>` で作る。エリア3は、色の範囲で別に取り出した。道が明るいクリーム色のエリア5・6・7・8は `python3 tools/extract_road_cream.py <地面の絵> <path.json> [確認用.png] [B/R G/R の下限 | rgb=R,G,B,許容差]`。エリア9・10は、通常の `extract_road.py`）。`assets/map/common/` — 全エリア共通（主人公4コマ・ます3種・星2種）。
 
+## 投稿用 ZIP（`tools/build_zip.py`。手順は `docs/publish-guide-v0.1.md`）
+- `python3 tools/build_zip.py` で、PLiCy・itch.io 用の ZIP（Web 版）が、`dist/` にできる（`dist/` は、コミットしない）。`index.html` と `build.js` の版が、そろっていないと、止まる。通しの確認は `tests/e2e/t26_zip_smoke.js`。
+- 公開するファイルを増やしたら、`pages.yml` と `tools/build_zip.py`（`INCLUDE_DIRS`）と `tools/build_www.sh` の、3か所を、そろえる。
+
 ## セキュリティ（`docs/security-review-v0.1.md`）
 - 外部へ通信しない（計測・広告・CDN・Cookie なし）。`index.html` と `map3d/index.html` に、Content-Security-Policy（自分のサイトだけ許可）を、`<meta>` で指定している。**スクリプトを HTML に直書きしない**（`js/build.js` のように、ファイルにする）。直書きが要る時は、CSP にハッシュを足す。外部の URL を足す時は、CSP の許可も、見直す。
 - `postMessage` は、同じ場所（`location.origin`）の、自分の iframe／親だけを、受け付ける。

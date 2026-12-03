@@ -10,12 +10,14 @@ async function until(p, fn, t=60000){ const s=Date.now(); while(Date.now()-s<t){
   await ctx.addInitScript(()=>{ try{ localStorage.setItem('wp.map3d','1'); localStorage.setItem('wp.tut','1'); }catch(e){} });
   await p.goto(BASE+'/index.html'); await p.waitForTimeout(500);
   // 1) 読み込み前: 今までのマップで、すぐ遊べる
+  await p.evaluate(()=>{ window.__sawOld=false; window.__sawCover=false; (function tick(){ const scr=document.querySelector('#scrSelect'); if(scr&&!scr.hidden){ const h=document.querySelector('#mapHost'); if(h&&h.querySelector('#mapSvg')&&getComputedStyle(h).display!=='none') window.__sawOld=true; if(!document.querySelector('#mapLoading').hidden) window.__sawCover=true; } requestAnimationFrame(tick); })(); });
   await p.click('#btnPlay'); await p.waitForTimeout(300);
   let m = await ms(p);
-  ok(await p.evaluate(()=>document.querySelector('#scrSelect')&&!document.querySelector('#scrSelect').hidden),'map screen opens right away');
+  ok(await p.evaluate(()=>document.querySelector('#scrSelect')&&!document.querySelector('#scrSelect').hidden),'map screen opens right away (with the paper loading cover, not the old map)');
   // 2) 読み込みが終わったら、3D に切り替わる
   ok(await until(p,()=>WP.map.state().ready3d,90000),'3D map finishes loading in the background');
   ok(await until(p,()=>WP.map.state().is3d,20000),'the map switches to 3D (area 1)');
+  ok(await p.evaluate(()=>window.__sawOld===false),'the old 2.5D map was never shown while the 3D map was loading (cover shown: '+await p.evaluate(()=>window.__sawCover)+')');
   ok(await p.evaluate(()=>getComputedStyle(document.querySelector('#map3dFrame')).display==='block' && getComputedStyle(document.querySelector('#mapHost')).display==='none'),'3D frame is shown, the 2.5D map is hidden');
   // 3) ますをタップ → 吹き出し → 開始
   const fr = p.frames().find(f=>f.url().includes('map3d'));

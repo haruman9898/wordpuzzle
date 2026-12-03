@@ -131,7 +131,7 @@
   function render() {
     var list = LISTS.pal, cur = S.eq.pal;
     if (!sel.pal) sel.pal = cur;
-    $('#shopCoins').textContent = '🪙 ' + WP.fx.coinTotal();
+    $('#shopCoins').innerHTML = '<img class="ic cn" src="assets/ui/icon-coin.webp" alt="コイン"> ' + WP.fx.coinTotal();
     $('#shopList').innerHTML = list.map(function (it) {
       var owned = S.own.pal.indexOf(it.id) >= 0, eq = it.id === cur;
       var tag = eq ? '<span class="tag eq">✓ つかっている</span>' : owned ? '<span class="tag">もっている</span>' : '<span class="tag">🪙 ' + it.price + '</span>';

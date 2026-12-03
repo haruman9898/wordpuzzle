@@ -131,13 +131,14 @@
     $('#resStars').innerHTML = stars(0);
     $('#resTime').textContent = 'タイム ' + sec.toFixed(1) + '秒';
     $('#resBest').textContent = 'ベスト ' + '★'.repeat(Math.max(n, before)) + '☆'.repeat(3 - Math.max(n, before));
-    $('#resCoins').textContent = '🪙 +' + run.coins;
+    $('#resCoins').innerHTML = '<img class="ic cn" src="assets/ui/icon-coin.webp" alt="コイン"> ' + '+' + run.coins;
     $('#resPics').innerHTML = run.words.map(function (w) {
       return WP.pics.has(w) ? '<img src="' + WP.pics.url(w) + '" alt="' + w + '" style="transform:' + WP.pics.transformOf(w) + '">' : '<span class="chip seen">' + w + '</span>';
     }).join('');
     var last = st.id >= WP.STAGES.length;
     $('#btnNext').hidden = false;
-    $('#resNote').textContent = last ? 'ここまでが試作です。遊んでくれてありがとう！' : '';
+    $('#resNote').className = last ? 'note end' : 'note';
+    $('#resNote').textContent = last ? '今遊べるのはここまでです！\n続きを頑張って作っているので、\n待っててくれると嬉しいな！' : '';
     setState('result'); showScreen('result'); run.result = { stars: n, first: before === 0 };
     if (WP.audio.bgm) WP.audio.bgm(false);
     WP.audio.clear();
@@ -190,6 +191,7 @@
   on('#btnPlay', goSelect);
   on('#btnTitleDev', function () { $('#gear').click(); });
   on('#btnSelBack', goTitle);
+  on('#btnMlBack', goTitle);
   on('#btnTitleBook', function () { goBook('title'); });
   on('#btnSelBook', function () { goBook('select'); });
   on('#btnBookBack', function () { if (bookFrom === 'select') goSelect(); else goTitle(); });

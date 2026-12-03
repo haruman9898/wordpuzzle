@@ -55,7 +55,7 @@
     $('#mapAreaNo').textContent = 'AREA ' + area; $('#mapAreaName').textContent = art.areaName(area);   // エリア5以降は、仮の見た目（4エリアのくり返し）
     $('#mapPrev').disabled = area <= 1 || !areaOpen(area - 1);
     $('#mapNext').disabled = area >= areaCount() || !areaOpen(area + 1);
-    $('#selCoins').textContent = '🪙 ' + WP.fx.coinTotal();
+    $('#selCoins').innerHTML = '<img class="ic cn" src="assets/ui/icon-coin.webp" alt="コイン"> ' + WP.fx.coinTotal();
   }
   function showBanner(k) {
     banner.innerHTML = '<small>AREA ' + k + '</small>' + art.areaName(k);
@@ -89,7 +89,7 @@
       var pa = S.area - 1; WP.audio.gate(); S.busy = false; setAt(idOf(pa, PER - 1)); view(pa); showBanner(pa);
     }
   });
-  setTimeout(function () { var a = areaOf(Math.max(1, Math.min(load().at || 1, highest()))); load3d(a); }, 2500);   // タイトル画面にいる間に、主人公のいるエリアを、読み込み始める
+  setTimeout(function () { var a = areaOf(Math.max(1, Math.min(load().at || 1, highest()))); load3d(a); }, 600);   // タイトル画面にいる間に、主人公のいるエリアを、読み込み始める（タイトルの絵が出てから、すぐ）
 
   // ---- 描く ----
   function render(area) {
@@ -229,11 +229,23 @@
     })(t0);
   }
 
+  // 立体マップの読み込みを待つ間の、紙の「じゅんびちゅう」画面（旧マップが、一瞬見えないように。40秒で、あきらめて、予備のマップへ）
+  var coverTimer = 0;
+  function cover(on) {
+    var c = $('#mapLoading'); if (!c) return; clearTimeout(coverTimer);
+    if (on) { c.classList.remove('out'); c.hidden = false; return; }
+    if (c.hidden) return;
+    c.classList.add('out'); coverTimer = setTimeout(function () { c.hidden = true; c.classList.remove('out'); }, 320);   // そっと消す（3D の絵が、下に見えてくる）
+  }
+  function waitFor3d(area0, opts) {
+    var t = S.tok; cover(true); S.busy = false;
+    M3.onReady = function () { cover(false); if (t !== S.tok || scr.hidden) return; show(opts); };   // 来た（または、あきらめた）ら、もう一度開く
+  }
   // ---- 画面を開く ----
   // opts.from = 今クリアしたステージ / opts.first = それが、初めてのクリアか
   function show(opts) {
     opts = opts || {};
-    S.tok++; S.busy = false;
+    S.tok++; S.busy = false; cover(false);
     var saved = load(); if (saved.at) S.at = saved.at;
     var hi = highest();
     if (opts.from) S.at = opts.from;
@@ -251,6 +263,7 @@
         later(20000, function () { S.busy = false; });   // 返事が来なくても、操作できなくならないように
         return;
       }
+      if (!M3.failed) { waitFor3d(area0, opts); return; }   // まだ読み込み中: 今までのマップ（2.5D）は、見せない。紙の「じゅんびちゅう」を出して、読み込みを待つ
     }
     setLayer(false);
     render(area0);

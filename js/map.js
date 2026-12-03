@@ -52,13 +52,13 @@
   function setLayer(is3d) { M3.on = is3d; M3.frame.style.display = is3d ? 'block' : 'none'; host.style.display = is3d ? 'none' : ''; }
   function header(area) {
     var a = art.AREAS[(area - 1) % art.AREAS.length];
-    $('#mapAreaNo').textContent = 'AREA ' + area; $('#mapAreaName').textContent = area <= art.AREAS.length ? a.name : a.name + ' ' + (Math.floor((area - 1) / art.AREAS.length) + 1);   // エリア5以降は、仮の見た目（4エリアのくり返し）
+    $('#mapAreaNo').textContent = 'AREA ' + area; $('#mapAreaName').textContent = art.areaName(area);   // エリア5以降は、仮の見た目（4エリアのくり返し）
     $('#mapPrev').disabled = area <= 1 || !areaOpen(area - 1);
     $('#mapNext').disabled = area >= areaCount() || !areaOpen(area + 1);
     $('#selCoins').textContent = '🪙 ' + WP.fx.coinTotal();
   }
   function showBanner(k) {
-    banner.innerHTML = '<small>AREA ' + k + '</small>' + art.AREAS[(k - 1) % art.AREAS.length].name;
+    banner.innerHTML = '<small>AREA ' + k + '</small>' + art.areaName(k);
     banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
   }
   function swapTo2d() { setLayer(false); if (!scr.hidden) show({}); }                                // 3D が使えなくなった: 今までのマップへ

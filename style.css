@@ -386,3 +386,8 @@ html:not(.dev) .devonly{display:none}
 #bookTabs{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
 #bookTabs::-webkit-scrollbar{display:none}
 #bookTabs::after{content:'';flex:0 0 12px}
+
+/* ===== proto5-u: タイトル「Alphasnap!」 ===== */
+#scrTitle .logo{font-size:44px;letter-spacing:.01em;line-height:1.05;text-shadow:0 2px 0 rgba(255,244,220,.9)}
+#scrTitle .logosub{margin:-4px 0 0;font:800 16px/1.3 -apple-system,"Hiragino Sans",sans-serif;color:#7a5a47;letter-spacing:.06em}
+#scrTitle .logosub span{display:block;font-size:12px;font-weight:700;letter-spacing:.1em;opacity:.85}

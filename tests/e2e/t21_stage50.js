@@ -14,6 +14,9 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
   ok(t.words[32]==='5' && t.words[0]==='2' && t.words[5]==='3' && t.words[12]==='4','word counts (St1 2, St6 3, St13 4, St33 mix 5)');
   const draw = await p.evaluate(()=>WP.STAGES.map(st=>{ let bad=0; for(let i=0;i<150;i++){ const w=WP.drawWords(st,[]); const tot=w.reduce((a,x)=>a+WP.partsOf(x),0); if(w.length!==st.words||new Set(w).size!==w.length||tot<st.band[0]||tot>st.band[1]) bad++; if(st.words===5&&!w.some(x=>x.length<=4)) bad++; } return {id:st.id,bad}; }));
   ok(draw.every(d=>d.bad===0),'150 draws per stage: right word count, distinct, parts within band, mix stages include a short word'+(draw.filter(d=>d.bad).map(d=>' St'+d.id).join('')));
+  const nm = await p.evaluate(()=>[1,2,3,4,5,6,7,8,9,10].map(k=>WP.mapart.areaName(k)).join(','));
+  ok(nm==='もじのまち,もじのもり,もじのうみ,もじのそら,もじのおか,もじのあき,もじのゆき,もじのはな,もじのほし,もじのにじ','area names for all 10 areas: '+nm);
+  ok(await p.evaluate(()=>document.title)==='Alphasnap! - Alphabet Puzzle','page title is Alphasnap! - Alphabet Puzzle');
   // ⭐
   const sb = await p.evaluate(()=>{ const s=WP.STAGES[24]; return [WP.starsFor(s,39),WP.starsFor(s,39.01),WP.starsFor(s,51),WP.starsFor(s,51.01)]; });
   ok(sb.join()==='3,2,2,1','stars: 3 at >=35% left, 2 at >=15% left (stage 25, 60s): '+sb);

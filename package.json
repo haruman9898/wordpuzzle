@@ -2,7 +2,7 @@
   "name": "wordpuzzle",
   "version": "0.1.0",
   "private": true,
-  "description": "アルファベット分解パズル（iOS アプリ化用。ブラウザ版は、これなしでも動く）",
+  "description": "Alphasnap! - アルファベット分解パズル（iOS アプリ化用。ブラウザ版は、これなしでも動く）",
   "scripts": {
     "build:www": "bash tools/build_www.sh",
     "ios:add": "npm run build:www && npx cap add ios",

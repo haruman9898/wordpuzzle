@@ -88,9 +88,10 @@ const pic = p => p.evaluate(()=>{ const w=document.querySelector('#wordPic'); co
   ok(await p.evaluate(()=>document.querySelector('#bookCount').textContent)==='5 / 222','book survives a reload');
 
   // 7) 絵が読み込めない時は、何も出さない（エラーも出ない）
+  await p.route('**/assets/images/words/zebra.webp*', r=>r.abort());
+  await p.reload(); await p.waitForTimeout(500);   // 読み込み済みの絵（メモリ上）を使わないよう、再読み込みしてから
   await p.evaluate(()=>{ WP.flow.freePlay(); });
-  await p.route('**/assets/images/words/cat.webp*', r=>r.abort());
-  await p.evaluate(()=>{ WP.game.newWord('CAT'); }); await p.waitForTimeout(400);
+  await p.evaluate(()=>{ WP.game.newWord('ZEBRA'); }); await p.waitForTimeout(400);
   await completeWord(p); await p.waitForTimeout(700);
   ok((await pic(p)).hidden,'a missing picture shows nothing (no broken image)');
   ok(errs.filter(e=>!/ERR_FAILED|Failed to load resource/.test(e)).length===0,'no script errors when a picture is missing');

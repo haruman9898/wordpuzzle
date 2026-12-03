@@ -412,11 +412,11 @@ function refresh(o = {}) {
   const from = Number(o.from) - OFF;
   if (o.from && from >= 1 && o.first && state.heroOn) {
     if (from < 5 && unlocked(OFF + from + 1)) setTimeout(() => go(from + 1), 550);
-    else if (from === 5) setTimeout(() => { state.exiting = true; state.goal = NODE_S[4] + 3.0 / TOTAL; }, 500);   // ゲートへ、歩いて入る
+    else if (from === 5 && state.nextOpen) setTimeout(() => { state.exiting = true; state.goal = NODE_S[4] + 3.0 / TOTAL; }, 500);   // ゲートへ、歩いて入る
   }
 }
 window.addEventListener('message', (e) => {
-  if (e.origin !== location.origin || !e.data || e.data.wp !== 'map3d') return;
+  if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.wp !== 'map3d') return;   // 同じ場所の、親（ゲーム本体）からだけ
   if (e.data.cmd === 'pause') pauseLoop();                                               // 地図を離れる間は、描くのをやめる（裏で描き続けない）
   else if (e.data.cmd === 'refresh') { resumeLoop(); refresh(e.data); }
   else if (e.data.cmd === 'tap') tapId(Number(e.data.id));

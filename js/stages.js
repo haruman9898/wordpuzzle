@@ -6,7 +6,8 @@
   WP.partsOf = function (w) { var n = 0; for (var i = 0; i < w.length; i++) n += WP.LETTERS[w[i]].length; return n; };
 
   // ---- 調整用の定数（テストプレイで調整する。Muse の「全50ステージ表」の値） ----
-  WP.FREE_STAGES = 25;              // 無料版で遊べるのは、ここまで。これより先は、課金（wp.paid）で解放
+  WP.WEB_MAX_STAGE = 40;            // Web 版（公開方針 v0.1）で遊べるのは、ステージ40まで。41〜50 は、出さない
+  WP.APP_FREE_STAGES = 25;          // アプリ版の無料範囲。これより先は、課金（wp.paid）で解放
   WP.STAR3_REMAIN = 0.35;           // ⭐3 = 残り時間が、制限時間の 35% 以上（ボーナスの秒は、数えない）
   WP.STAR2_REMAIN = 0.15;           // ⭐2 = 残り時間が、制限時間の 15% 以上
   var BAND = 0.12;                  // 出題する単語の総パーツ数は、目安の ±12% に収める（Muse の指定は ±15% 程度）
@@ -76,6 +77,11 @@
     return 1;
   };
 
+  // エディション（build.js）: 'web' はステージ40まで・全部無料 / 'app' は全50ステージ・無料は25まで
+  WP.EDITION = WP.EDITION === 'app' ? 'app' : 'web';
+  WP.MAX_STAGE = WP.EDITION === 'web' ? Math.min(WP.WEB_MAX_STAGE, WP.STAGES.length) : WP.STAGES.length;   // この版で、出すステージの数
+  WP.FREE_STAGES = WP.EDITION === 'web' ? WP.MAX_STAGE : WP.APP_FREE_STAGES;                               // この版で、無料のステージの数
+
   // 進行（ステージごとの最高⭐）の保存。v2 = 50ステージ版（以前の保存は、引き継がない）
   var KEY = 'wp.progress.v2';
   function load() { try { var o = JSON.parse(WP.store.get(KEY, '{}') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
@@ -86,7 +92,7 @@
     // reached = 進み具合の上で、そこまで来ている（有料の壁は、考えない）。unlocked = 実際に遊べる（無料版は WP.FREE_STAGES まで）
     reached: function (id) { return id <= 1 || (load()[id - 1] || 0) >= 1 || WP.progress.allUnlocked(); },
     paywalled: function (id) { return id > WP.FREE_STAGES && !paid(); },
-    unlocked: function (id) { return WP.progress.reached(id) && !WP.progress.paywalled(id); },
+    unlocked: function (id) { return id <= WP.MAX_STAGE && WP.progress.reached(id) && !WP.progress.paywalled(id); },
     paid: paid,
     setPaid: function (v) { WP.store.set('wp.paid', v ? '1' : '0'); },
     allUnlocked: function () { return WP.store.get('wp.unlockAll', '0') === '1'; },

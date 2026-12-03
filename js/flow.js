@@ -135,7 +135,7 @@
     $('#resPics').innerHTML = run.words.map(function (w) {
       return WP.pics.has(w) ? '<img src="' + WP.pics.url(w) + '" alt="' + w + '" style="transform:' + WP.pics.transformOf(w) + '">' : '<span class="chip seen">' + w + '</span>';
     }).join('');
-    var last = st.id >= WP.STAGES.length;
+    var last = st.id >= WP.MAX_STAGE;
     $('#btnNext').hidden = false;
     $('#resNote').className = last ? 'note end' : 'note';
     $('#resNote').textContent = last ? '今遊べるのはここまでです！\n続きを頑張って作っているので、\n待っててくれると嬉しいな！' : '';

@@ -4,7 +4,9 @@ exports.launch = async (w=390,h=844,extra={}) => {
   const ctx = await b.newContext({ viewport:{width:w,height:h}, deviceScaleFactor:2, hasTouch:false, ...extra });
   // 立体マップ（裏で読み込む iframe）は、ほとんどのテストに要らず、ソフトウェア描画では重い。既定では切る（t19 だけ、MAP3D=1 で入れる）
   if (!process.env.MAP3D) await ctx.addInitScript(() => { try { localStorage.setItem('wp.map3d', '0'); } catch (e) { /* 保存できなくても動く */ } });
+  // 既定では、アプリ版（全50ステージ）として動かす（Web 版は、ステージ40まで。Web 版を試す時だけ EDITION=web）
   const p = await ctx.newPage();
+  if (process.env.EDITION !== 'web') await p.route('**/js/build.js*', route => route.fulfill({ contentType: 'application/javascript', body: require('fs').readFileSync(__dirname + '/../../js/build.js', 'utf8').replace("EDITION:'web'", "EDITION:'app'") }));
   const errs=[]; p.on('pageerror',e=>errs.push('pageerror: '+e.message)); p.on('console',m=>{ if(m.type()==='error') errs.push('console: '+m.text()); });
   return {b,ctx,p,errs};
 };

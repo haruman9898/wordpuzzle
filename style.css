@@ -412,3 +412,24 @@ html:not(.dev) .devonly{display:none}
   #scrTitle button.big{padding:13px 48px;font-size:22px}
   #scrTitle button.mid{padding:9px 36px}
 }
+
+/* ===== proto5-w: 立体マップの読み込み中（旧マップを見せない） ===== */
+#mapLoading{position:absolute;inset:0;z-index:4;background:#fbf4e2 url(assets/ui/paper-cream.webp) center/256px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#mapLoading[hidden]{display:none}
+#mapLoading>*{animation:mlin .4s .25s both}
+#mapLoading .mlhero{width:120px;height:auto;animation:mlin .4s .25s both,mlhop .7s ease-in-out infinite}
+#mapLoading p{margin:0;font:900 18px/1.4 "Hiragino Maru Gothic ProN",-apple-system,"Hiragino Sans",sans-serif;color:#5b3b2c;letter-spacing:.08em}
+#mapLoading p span{animation:mldot 1.2s infinite both}
+#mapLoading p span:nth-child(2){animation-delay:.2s} #mapLoading p span:nth-child(3){animation-delay:.4s}
+#mapLoading .ghost{color:#8a6a55;margin-top:14px}
+@keyframes mlin{from{opacity:0}to{opacity:1}}
+@keyframes mlhop{0%,100%{margin-bottom:0}50%{margin-bottom:14px}}
+@keyframes mldot{0%,80%,100%{opacity:.2}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#mapLoading .mlhero,#mapLoading p span{animation:none}}
+
+#resNote{white-space:pre-line}
+html:not(.dev) #scrTitle .ver{display:none}
+#mapLoading{transition:opacity .3s ease}
+#mapLoading.out{opacity:0;pointer-events:none}
+#mapLoading.out>*{animation:none}
+#resNote.end{color:#5b3b2c;font-weight:800;font-size:16px;line-height:1.6;margin:8px 0 12px}

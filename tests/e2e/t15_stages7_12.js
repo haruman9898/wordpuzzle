@@ -6,7 +6,7 @@ async function waitState(p, want, ms=8000){ const t=Date.now(); while(Date.now()
 (async()=>{
   const {b,p,errs} = await launch(393,641);
   await p.goto(BASE+'/index.html?dev=1'); await p.waitForTimeout(400);
-  await p.evaluate(()=>{ WP.store.set('wp.tut','1'); WP.progress.unlockAll(); });
+  await p.evaluate(()=>{ WP.store.set('wp.tut','1'); WP.progress.unlockAll(); WP.progress.setPaid(true); });
   const d = await p.evaluate(()=>WP.STAGES.slice(5).map(st=>{ let bad=0; for(let i=0;i<300;i++){ const w=WP.drawWords(st,[]); const t=w.reduce((a,x)=>a+WP.partsOf(x),0);
     if(w.length!==st.words||new Set(w).size!==w.length||t<st.band[0]||t>st.band[1]) bad++;
     w.forEach((x,k)=>{ const r=st.lens.slice().sort((a,b)=>a[0]-b[0]); }); }

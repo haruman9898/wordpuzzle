@@ -691,7 +691,7 @@
     var rt;
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(relayout, 200); });
     // iPhone のスクロール・ピンチ・ゴムバンドを止める（開発メニューの中だけはスクロールできる）
-    document.addEventListener('touchmove', function (e) { if (!e.target.closest || !e.target.closest('#dev, .scrollable')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', function (e) { if (!e.target.closest || !e.target.closest('#dev, .scrollable, #bookTabs')) e.preventDefault(); }, { passive: false });
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
     document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     requestAnimationFrame(tick);
